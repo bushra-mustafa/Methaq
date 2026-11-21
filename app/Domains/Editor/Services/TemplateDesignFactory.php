@@ -483,6 +483,7 @@ final class TemplateDesignFactory
                 ],
                 new AudioData(false, null, 0.6),
                 MotionPolicy::System,
+                new InvitationCoverData('فرحة التخرّج', 'مريم سالم', 'السبت 12/6/2027 · السادسة مساءً', 'يسعدنا حضوركم ومشاركتنا فرحة هذا الإنجاز', 'ar', 'halo', false),
             ),
         );
     }

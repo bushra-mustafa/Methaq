@@ -61,7 +61,7 @@ function ClassicInvitationPlayer({ audioAllowed = true, assets, cardParts, scene
                 </div> : <article className="invitation-opened">
                     <h1 tabIndex={-1} ref={heading}>{title}</h1>
                     {!imageFailed ? (scene.cover?.animateText && cardParts ? <AnimatedInvitationCard card={cardParts} fallbackUrl={cardUrl} title={title} /> : <img className="invitation-card-image" src={cardUrl} alt={`بطاقة ${title}`} onError={() => setImageFailed(true)} />) : <p role="alert">تعذّر عرض صورة البطاقة. ارجعي للتعديل وأعيدي فتح المعاينة.</p>}
-                    <p>بحضوركم تكتمل فرحتنا</p>
+                    <p>{scene.cover?.message ?? 'بحضوركم تكتمل فرحتنا'}</p>
                 </article>}
                 <footer className="invitation-player-footer">ميثاق · عَهْدُ الفرح</footer>
                 <span className="invitation-sr-only" role="status">{phase === 'opening' ? 'جاري فتح الظرف' : phase === 'names-preview' ? 'تظهر الأسماء' : phase === 'opened' ? 'تم فتح الدعوة' : 'الدعوة مغلقة'}</span>
