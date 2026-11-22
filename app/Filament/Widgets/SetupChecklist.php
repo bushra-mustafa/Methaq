@@ -9,6 +9,9 @@ use App\Domains\Payments\Models\BankAccount;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Enums\UserStatus;
 use App\Domains\Users\Models\User;
+use App\Domains\Users\Services\CloudMsg;
+use App\Domains\Users\Services\CloudMsgSettings;
+use App\Filament\Pages\WhatsAppSettings;
 use App\Filament\Resources\BankAccounts\BankAccountResource;
 use App\Filament\Resources\Templates\TemplateResource;
 use App\Filament\Resources\Users\UserResource;
@@ -57,6 +60,8 @@ final class SetupChecklist extends TableWidget
         $active = Template::query()->where('is_active', true);
         $unpriced = (clone $active)->where('price_minor', 0)->count();
         $featured = (clone $active)->where('is_featured', true)->count();
+        $adminPhone = CloudMsgSettings::get('admin_phone');
+        $whatsappReady = is_string($adminPhone) && CloudMsg::phone($adminPhone) !== null;
 
         $admins = User::query()->where('role', UserRole::Admin->value)->where('status', UserStatus::Active->value);
         $withoutTwoFactor = (clone $admins)->whereNull('two_factor_confirmed_at')->count();
@@ -70,10 +75,14 @@ final class SetupChecklist extends TableWidget
                 'url' => BankAccountResource::getUrl('index'),
             ],
             'prices' => [
-                'ok' => $unpriced === 0,
-                'title' => 'أسعار القوالب',
-                'detail' => $unpriced === 0 ? 'كل القوالب الفعّالة لها سعر.' : "{$unpriced} قالب فعّال بلا سعر، ولا يمكن الدفع له.",
-                'url' => TemplateResource::getUrl('index'),
+                'ok' => $unpriced === 0 || $whatsappReady,
+                'title' => 'أسعار القوالب والاستفسارات',
+                'detail' => $unpriced === 0
+                    ? 'كل القوالب الفعّالة لها سعر.'
+                    : ($whatsappReady
+                        ? "{$unpriced} قالب بلا سعر؛ يظهر للعميلات مع طلب السعر عبر واتساب."
+                        : "{$unpriced} قالب بلا سعر. أضيفي رقم واتساب في إعدادات CloudMsg لتفعيل طلب السعر المباشر."),
+                'url' => $unpriced > 0 && ! $whatsappReady ? WhatsAppSettings::getUrl() : TemplateResource::getUrl('index'),
             ],
             'featured' => [
                 'ok' => $featured >= 1 && $featured <= 6,

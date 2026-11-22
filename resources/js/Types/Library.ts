@@ -31,6 +31,8 @@ export interface LibraryTemplate {
     thumbnailUrl: string;
     thumbnailWebpUrl: string | null;
     thumbnailAvifUrl: string | null;
+    isPriced: boolean;
+    priceLabel: string | null;
     palette: Record<string, string>;
     isActive: boolean;
     /** Chosen by the admin for the home page's featured section. */

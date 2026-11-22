@@ -86,13 +86,14 @@ final class TemplateResource extends Resource
                 TextColumn::make('visibility')
                     ->label('العرض للعميلات')
                     ->badge()
-                    ->state(fn (Template $record): string => ! $record->is_active ? 'موقوف' : ($record->price_minor === 0 ? 'مخفي: بلا سعر' : 'معروض'))
+                    ->state(fn (Template $record): string => ! $record->is_active ? 'موقوف' : ($record->price_minor === 0 ? 'استفسار عن السعر' : 'معروض'))
                     ->color(fn (string $state): string => match ($state) {
                         'معروض' => 'success',
+                        'استفسار عن السعر' => 'info',
                         'موقوف' => 'gray',
                         default => 'warning',
                     })
-                    ->icon(fn (string $state): Heroicon => $state === 'معروض' ? Heroicon::OutlinedEye : Heroicon::OutlinedEyeSlash),
+                    ->icon(fn (string $state): Heroicon => in_array($state, ['معروض', 'استفسار عن السعر'], true) ? Heroicon::OutlinedEye : Heroicon::OutlinedEyeSlash),
                 IconColumn::make('is_active')->label('مفعّل')->boolean(),
                 IconColumn::make('is_featured')->label('في الرئيسية')->boolean(),
                 TextColumn::make('locked_features')

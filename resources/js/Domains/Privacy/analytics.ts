@@ -1,5 +1,5 @@
 /** Aggregate, non-personal events only. Never add a name that carries a person, a guest or an invitation. */
-export type AnalyticsEvent = 'cta_register' | 'template_start' | 'browse_templates';
+export type AnalyticsEvent = 'cta_register' | 'template_start' | 'template_inquiry' | 'browse_templates';
 
 export interface AnalyticsConfig {
     enabled: boolean;

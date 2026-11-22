@@ -47,7 +47,7 @@ final class ManageTemplates extends ManageRecords
                 ->label('قالب جديد')
                 ->icon(Heroicon::OutlinedPlus)
                 ->modalHeading('قالب جديد من بطاقة بيضاء')
-                ->modalDescription('يبدأ القالب مخفياً وبلا سعر. صمّميه في المحرر ثم سعّريه وأظهريه.')
+                ->modalDescription('يبدأ القالب مخفياً وبلا سعر. صمّميه في المحرر، ثم حددي هل تعرضينه لاستفسارات السعر أو تضعي له سعراً.')
                 ->schema([
                     TextInput::make('name')->label('اسم القالب')->required()->maxLength(120),
                     Select::make('category')->label('التصنيف')->options(array_column(EventCategory::options(), 'label', 'value'))->required(),

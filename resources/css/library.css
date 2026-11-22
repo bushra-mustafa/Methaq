@@ -135,6 +135,18 @@
     line-height: 1.35;
 }
 
+.library-price-status {
+    display: inline-flex;
+    width: fit-content;
+    margin-top: 8px;
+    border: 1px solid rgb(122 97 59 / 32%);
+    border-radius: 999px;
+    padding: 3px 10px;
+    color: var(--color-methaq-gold-dark);
+    font-size: 13px;
+    font-weight: 600;
+}
+
 .library-swatches {
     display: flex;
     gap: 6px;

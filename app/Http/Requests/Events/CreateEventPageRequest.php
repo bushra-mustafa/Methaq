@@ -23,7 +23,7 @@ final class CreateEventPageRequest extends FormRequest
                 'nullable',
                 'string',
                 'max:80',
-                Rule::exists('templates', 'slug')->where('is_active', true),
+                Rule::exists('templates', 'slug'),
             ],
         ];
     }

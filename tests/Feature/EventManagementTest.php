@@ -49,7 +49,7 @@ final class EventManagementTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('App/Events/Create', false)
-                ->has('templates', 17)
+                ->has('templates', 20)
                 ->has('categories', 6)
                 ->where('selectedTemplateSlug', 'powder-gold'));
     }

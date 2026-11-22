@@ -47,9 +47,9 @@ export function applyEnvelopeStyle(envelope: EnvelopeConfig, style: EnvelopeAppe
     const wedding = style === 'wedding-relief';
     return {
         ...envelope,
-        appearance: { ...appearance, sealStyle: 'wax', sealX: 50, sealY: 57, sealSize: 16 },
-        paperColor: { source: 'literal', value: wedding ? '#eee8dd' : '#1e293b' },
-        liningColor: { source: 'literal', value: wedding ? '#faf5eb' : '#f6efde' },
-        sealColor: { source: 'literal', value: wedding ? '#cbbd9e' : '#bfa16a' },
+        appearance: { ...appearance, sealStyle: wedding ? 'wax' : 'embossed', sealX: 50, sealY: wedding ? 57 : 52, sealSize: 16 },
+        paperColor: { source: 'literal', value: wedding ? '#eee8dd' : '#e9e1d4' },
+        liningColor: { source: 'literal', value: wedding ? '#faf5eb' : '#fffdf8' },
+        sealColor: { source: 'literal', value: wedding ? '#cbbd9e' : '#b99a5b' },
     };
 }

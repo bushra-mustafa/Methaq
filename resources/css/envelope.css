@@ -49,10 +49,14 @@
 .invitation-envelope.is-wedding-relief .invitation-envelope-flap::after { background-image: url('/brand/envelopes/wedding-relief.svg'); filter: drop-shadow(1px 2px 1px #6f62574d) drop-shadow(-1px -1px 0 #fff); }
 .invitation-envelope.is-wedding-relief :is(.invitation-envelope-front, .invitation-envelope-fold)::after { background-image: url('/brand/envelopes/wedding-pocket.svg'); filter: drop-shadow(1px 2px 1px #6f62574d) drop-shadow(-1px -1px 0 #fff); }
 .invitation-envelope.is-wedding-relief .invitation-envelope-letter { border: 3px double #cbbfa9; box-shadow: 0 0 0 5px var(--envelope-lining), 0 0 0 6px #cbbfa9; }
-.invitation-envelope.is-graduation .invitation-envelope-flap::after { background-image: url('/brand/envelopes/graduation-cap.svg'); }
-.invitation-envelope.is-graduation .invitation-envelope-front::after { background-image: url('/brand/envelopes/graduation-laurel.svg'); }
-.invitation-envelope.is-graduation .invitation-envelope-fold { background: linear-gradient(15deg, color-mix(in srgb, var(--envelope-paper), white 12%), var(--envelope-paper)); }
-.invitation-envelope.is-graduation .invitation-envelope-fold::after { background-image: url('/brand/envelopes/graduation-laurel.svg'); }
+.invitation-envelope.is-graduation .invitation-envelope-back { background: linear-gradient(145deg, color-mix(in srgb, var(--envelope-paper), white 15%), color-mix(in srgb, var(--envelope-paper), black 7%)); }
+.invitation-envelope.is-graduation .invitation-envelope-front { background: linear-gradient(140deg, color-mix(in srgb, var(--envelope-paper), white 18%), var(--envelope-paper) 76%); }
+.invitation-envelope.is-graduation .invitation-envelope-front::after { inset: 6%; border: 1px solid color-mix(in srgb, #b99a5b, transparent 34%); border-radius: 3px; background-image: none; }
+.invitation-envelope.is-graduation .invitation-envelope-flap { clip-path: polygon(0 0, 100% 0, 100% 15%, 50% 59%, 0 15%); background: linear-gradient(145deg, color-mix(in srgb, var(--envelope-paper), white 28%), color-mix(in srgb, var(--envelope-paper), white 8%)); }
+.invitation-envelope.is-graduation .invitation-envelope-flap::after { background-image: url('/brand/envelopes/graduation-cap.svg'); background-position: center 31%; }
+.invitation-envelope.is-graduation .invitation-envelope-fold { background: linear-gradient(18deg, color-mix(in srgb, var(--envelope-paper), black 5%), color-mix(in srgb, var(--envelope-paper), white 17%)); }
+.invitation-envelope.is-graduation .invitation-envelope-fold::after { background-image: url('/brand/envelopes/graduation-laurel.svg'); background-size: 72% 82%; background-position: center 43%; }
+.invitation-envelope.is-graduation .invitation-envelope-letter { border: 1px solid color-mix(in srgb, #b99a5b, transparent 38%); box-shadow: 0 0 0 5px var(--envelope-lining), 0 0 0 6px color-mix(in srgb, #b99a5b, transparent 30%); }
 
 /* Seal: fixed Methaq logo, configurable shape and colour */
 .invitation-seal { position: absolute; z-index: 5; left: var(--seal-x); top: var(--seal-y); display: grid; place-items: center; width: var(--seal-size); aspect-ratio: 1; transform: translate(-50%, -50%); border: 0; padding: 0; border-radius: 45% 51% 44% 49% / 49% 44% 53% 47%; color: #231506; background: radial-gradient(ellipse at 35% 25%, #ffffff66, transparent 50%), var(--seal-color); box-shadow: 2px 6px 9px #17091e55, inset 2px 3px 3px #fff6, inset -3px -3px 5px #0004; }

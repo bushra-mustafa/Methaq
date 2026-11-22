@@ -12,6 +12,7 @@ use App\Domains\Events\Enums\EventStatus;
 use App\Domains\Events\Models\Event;
 use App\Domains\Events\Services\EventSubdomainGenerator;
 use App\Domains\Events\Services\InvitationExpiry;
+use App\Domains\Payments\Services\FreeOffers;
 use App\Domains\Payments\Services\PricingSettings;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
@@ -30,6 +31,7 @@ final class CreateEventAction
         private readonly BlankDesignFactory $blankDesignFactory,
         private readonly InvitationExpiry $expiry,
         private readonly PricingSettings $pricing,
+        private readonly FreeOffers $offers,
     ) {}
 
     public function execute(User $owner, CreateEventData $data): Event
@@ -115,13 +117,9 @@ final class CreateEventAction
             return null;
         }
 
-        $template = Template::query()
-            ->whereKey($templateId)
-            ->onSale()
-            ->sharedLock()
-            ->first();
+        $template = Template::query()->whereKey($templateId)->sharedLock()->first();
 
-        if ($template === null) {
+        if ($template === null || (! ($template->is_active && $template->price_minor > 0) && ! $this->offers->hasAvailableTemplateOffer($template))) {
             throw ValidationException::withMessages([
                 'template_id' => 'القالب المحدد لم يعد متاحاً. اختاري قالباً آخر.',
             ]);

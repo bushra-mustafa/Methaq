@@ -201,7 +201,7 @@
 ## استوديو القوالب للإدارة — 2026-11-14
 
 - المدير يصمّم القوالب في **المحرر نفسه** عبر `/app/studio/templates/{id}` (زر «تصميم» في صفحة القوالب بلوحة Filament)، ويبدأ قالباً جديداً من بطاقة بيضاء بزر «قالب جديد». الصلاحية سياسة `design`: مدير نشط مع تأكيد المصادقة الثنائية، كلوحة الإدارة.
-- القالب الجديد يبدأ **مخفياً وبلا سعر** حتى يسعّره المدير ويُظهره.
+- القالب الجديد يبدأ **مخفياً وبلا سعر** حتى يفعّله المدير؛ إذا بقي بلا سعر يظهر للعميلات كقالب للاستفسار ولا يُستخدم لإنشاء مناسبة مدفوعة.
 - حفظ التصميم برقم نسخة (`templates.design_revision`) كتصميم المناسبة، ويُسجَّل في سجل التدقيق. التعديل يخص المناسبات الجديدة فقط، والقائمة تحتفظ بنسختها.
 - صورة المعاينة يلتقطها المتصفح بالعلامة المائية ويقبلها الخادم PNG حقيقياً 540×960 فقط، ويعيد ترميزها ويضيف نسخ WebP/AVIF حيث يدعمها. تُحفظ على القرص العام `storage/editor/templates` فلا يمحوها النشر.
 - إعادة تشغيل `TemplateLibrarySeeder` لا تمس تصميم أو معاينة قالب عدّلته الإدارة (`design_revision > 1` أو معاينة تحت `storage/`).
@@ -259,6 +259,7 @@
 - **سعر البطاقة الفارغة:** من يبدأ تصميمه دون قالب يدفع **50 د.ل** افتراضياً (`METHAQ_BLANK_CARD_PRICE_MINOR`، بوحدات الدرهم 50000). يغيّره المدير من `/admin/templates` ← «سعر البطاقة الفارغة» (جدول `settings`)، ويُسجَّل التغيير في سجل التدقيق. السعر **صفر** يوقف البطاقة الفارغة: تختفي من صفحة إنشاء المناسبة ويرفضها الخادم. أسعار القوالب لا تتأثر، وتظهر الآن بجانب كل قالب وبجانب البطاقة الفارغة عند الإنشاء. المناسبات القائمة تأخذ السعر عند رفع القسيمة كما كان (لقطة المبلغ في الطلب).
 - **عدّاد الزيارات:** جدولان بأرقام يومية فقط (`event_visit_days` لكل دعوة، `site_visit_days` للموقع العام). لا يُخزَّن عنوان IP ولا كوكيز ولا أي معرّف للزائر: للتمييز بين زائر جديد وعائد في اليوم نفسه يُحفظ في الكاش ختم مشفّر أحادي الاتجاه (عنوان + متصفح + اليوم + مفتاح التطبيق) يزول بعد يوم. المحركات ومعاينات الروابط والـprefetch لا تُحسب، ولا الطلبات غير GET، ولا صفحات الحساب والإدارة، ولا زيارات المدير. «الزوار» مجموع زوار كل يوم، فمن زار في يومين يُحسب مرتين.
 - **يظهر العدّاد** في لوحة صاحبة المناسبة (بطاقة «الزيارات»)، وفي جدول مناسبات الإدارة (الزوار والفتحات)، وفي ودجة «زوار الموقع» (اليوم، 7 أيام، 30 يوماً، المجموع).
+
 - **تنبيه:** رابط الدعوة على نطاق فرعي لا يحمل جلسة صاحبة المناسبة، فلا يمكن استثناء زياراتها لدعوتها، وتُحسب زيارة واحدة لها في اليوم. وإن أردتِ ذكر هذا العدّ في صفحة الخصوصية فهو قرار صياغة قانونية لك.
 
 ## العرض المجاني المحدود — 2026-11-14 (بطلب صريح من المالكة)
@@ -338,3 +339,11 @@ Request: «خلي الادمن يقعد يعدل على تصاميم كاستم�
 - **Expired and suspended invitations:** the administrator may edit the draft in every state, but a refresh is refused for drafts, expired links (`expires_at`, not only the daily status) and suspended invitations. A refresh never publishes, reopens or reinstates.
 
 Access: `EventPolicy::administerDesign`, an active administrator with confirmed two-factor authentication (same rule as `reviewDraft` and the panel). Entry: Filament «المناسبات › تعديل التصميم» → `/app/studio/events/{id}` (editor), `/presentation`, `PATCH /design`, `POST /refresh`. The administrator shares the draft's revision with the owner, so a stale tab gets the usual 409. Audited: every studio opening (`event.draft_viewed`, `source: studio`), every save (`event.design_admin_edited`) and every refresh (`event.invitation_refreshed`, with revisions and removed features). An administrator's save changes the revision, so a WhatsApp-prepared card must be prepared again before «نشر». This amends document 11: administrators are still not a general owner-policy override, but editing customer designs is now a second narrow, audited exception next to the read-only review. No migration. The public terms sentence on post-publish edits was updated; the privacy page line «مسودتك خاصة بك» still needs the owner's wording decision.
+
+## عرض القوالب غير المسعّرة وطلب السعر — 2026-11-22 (بطلب صريح من المالكة)
+
+- القوالب النشطة تظهر في مكتبة القوالب وصفحات المناسبات، وتظهر في الرئيسية إذا اختارها المدير كقوالب مميزة، حتى عندما يكون السعر صفراً.
+- القالب غير المسعّر يحمل حالة «السعر غير محدد» وزر استفسار. يفتح الزر محادثة على رقم `admin_phone` من إعدادات CloudMsg برسالة جاهزة باسم القالب وطلب معرفة سعره؛ وإذا لم يُضبط الرقم ينتقل إلى صفحة التواصل.
+- القالب غير المسعّر لا يُعامل كقالب قابل للشراء ولا يُقبل لإنشاء مناسبة عبر مسار السعر العادي. استثناء العرض المجاني المحدود يبقى خاضعاً لفترة العرض والمقاعد والتحقق الخادمي القائم.
+- القالب الموقوف يظل مخفياً مهما كان سعره. يظهر في Filament أن القالب النشط بلا سعر يتيح الاستفسار، وتنبّه قائمة الجاهزية إلى ضبط رقم CloudMsg عند وجود قوالب بلا سعر.
+- القوالب الجديدة للتخرج: «خطوة للنور» 30 د.ل، «أثر ابتسامة» 40 د.ل، «نبضة كود» 50 د.ل، و«مدار المعرفة» 60 د.ل. تُعتمد هذه الأسعار عند إنشاء سجل القالب لأول مرة؛ وتغييرات المدير اللاحقة لا يستبدلها Seeder.

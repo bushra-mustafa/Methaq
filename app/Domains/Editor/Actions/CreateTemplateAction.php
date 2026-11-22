@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
-/** An administrator starts a new library template from the blank card. It stays hidden and unpriced until published. */
+/** An administrator starts a new library template from the blank card. It stays hidden until activated; unpriced templates accept price inquiries. */
 final class CreateTemplateAction
 {
     public const PLACEHOLDER_PREVIEW = 'editor/previews/templates/blank-template.png';

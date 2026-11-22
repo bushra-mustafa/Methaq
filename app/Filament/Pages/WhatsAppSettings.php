@@ -79,8 +79,8 @@ final class WhatsAppSettings extends Page
                 TextInput::make('api_key')->label('مفتاح API')->password()->autocomplete('new-password')->maxLength(4096)
                     ->placeholder(fn (): string => CloudMsgSettings::get('api_key') ? 'محفوظ — اتركيه فارغاً للاحتفاظ به' : 'الصقي مفتاح الرقم هنا')
                     ->helperText('يُحفظ مشفّراً ولا يظهر بعد الحفظ. المفتاح هو القيمة نفسها، وليس رابطاً.'),
-                TextInput::make('admin_phone')->label('رقم واتساب لاستقبال إشعارات الدفع')->tel()->placeholder('+21891XXXXXXX')->maxLength(16)->extraInputAttributes(['dir' => 'ltr'])
-                    ->helperText('رقمك الذي يستقبل إشعار رفع القسيمة؛ رقم الإرسال تحدده جلسة CloudMsg.'),
+                TextInput::make('admin_phone')->label('رقم واتساب لاستقبال رسائل العملاء')->tel()->placeholder('+21891XXXXXXX')->maxLength(16)->extraInputAttributes(['dir' => 'ltr'])
+                    ->helperText('يستقبل إشعارات الدفع، ويظهر كرابط واتساب لطلبات أسعار القوالب غير المسعّرة.'),
             ])->columns(2),
             Section::make('استقبال الرسائل من واتساب')->schema([
                 TextInput::make('webhook_url')->label('رابط استقبال الرسائل (Webhook)')->url()->maxLength(2048)

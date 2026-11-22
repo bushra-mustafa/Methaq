@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Payments\Services;
 
+use App\Domains\Editor\Models\Template;
 use App\Domains\Events\Models\Event;
 use App\Domains\Payments\Models\FreeOffer;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +31,20 @@ final class FreeOffers
             ->orderBy('id')
             ->when($lock, fn (Builder $query): Builder => $query->lockForUpdate())
             ->first();
+    }
+
+    /** A template-specific live offer may start an otherwise hidden template. */
+    public function hasAvailableTemplateOffer(Template $template): bool
+    {
+        $now = now()->format('Y-m-d H:i:s.u');
+
+        return FreeOffer::query()
+            ->where('template_id', $template->getKey())
+            ->where('is_active', true)
+            ->where('starts_at', '<=', $now)
+            ->where('ends_at', '>', $now)
+            ->whereRaw('(select count(*) from free_offer_claims where free_offer_claims.free_offer_id = free_offers.id) < free_offers.max_claims')
+            ->exists();
     }
 
     /** @return array{title: string, description: string|null, spotsTotal: int, spotsLeft: int, endsAt: string, templateName: string|null, ctaHref: string}|null */

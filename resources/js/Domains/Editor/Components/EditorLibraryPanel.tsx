@@ -30,7 +30,7 @@ export function EditorLibraryPanel({ assets, collections, recommendedAssetIds, p
     }), [assets, filter, query]);
 
     return <section className="editor-panel-section" aria-labelledby="elements-title">
-        <header><span>01</span><div><h2 id="elements-title">العناصر</h2><p>اجمعي الإطار والزخارف بالطريقة التي تناسبك.</p></div></header>
+        <header><span>01</span><div><h2 id="elements-title">العناصر</h2><p>اختاري خلفية الورق، ثم أضيفي الإطار والزخارف.</p></div></header>
         <label className="editor-search"><span>بحث في العناصر</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="مثلاً: إطار بودري" /></label>
         <div className="editor-filter-row" role="group" aria-label="تصفية العناصر">
             {filters.map((item) => <button className={filter === item.value ? 'is-active' : ''} type="button" key={item.value} onClick={() => setFilter(item.value)}>{item.label}</button>)}

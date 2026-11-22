@@ -66,6 +66,9 @@ final class TemplateDesignFactory
             TemplatePreset::GraduationNavy => $this->graduationNavy($assets),
             TemplatePreset::QiranSand => $this->qiranSand($assets),
             TemplatePreset::GraduationDawn => $this->graduationDawn($assets),
+            TemplatePreset::DentalSmile => $this->dentalSmile($assets),
+            TemplatePreset::CodeAndLight => $this->codeAndLight($assets),
+            TemplatePreset::NetworkOrbit => $this->networkOrbit($assets),
         };
     }
 
@@ -475,7 +478,7 @@ final class TemplateDesignFactory
                 new OpeningData(
                     OpeningType::Envelope,
                     1700,
-                    new EnvelopeData(EnvelopePresetId::ClassicFold, 1, ColorValueData::literal('#e9e1d4'), ColorValueData::literal('#fffdf8'), ColorValueData::literal('#1c4652'), '2027', new EnvelopeAppearanceData('graduation', 'embossed', 50, 52, 20)),
+                    new EnvelopeData(EnvelopePresetId::ClassicFold, 1, ColorValueData::literal('#e9e1d4'), ColorValueData::literal('#fffdf8'), ColorValueData::literal('#b99a5b'), '2027', new EnvelopeAppearanceData('graduation', 'embossed', 50, 52, 16)),
                 ),
                 [
                     new EffectData(EffectId::Sparkle, 1, true, ColorValueData::literal('#d7a37f'), 0.34, 0.8),
@@ -484,6 +487,117 @@ final class TemplateDesignFactory
                 new AudioData(false, null, 0.6),
                 MotionPolicy::System,
                 new InvitationCoverData('فرحة التخرّج', 'مريم سالم', 'السبت 12/6/2027 · السادسة مساءً', 'يسعدنا حضوركم ومشاركتنا فرحة هذا الإنجاز', 'ar', 'halo', false),
+            ),
+        );
+    }
+
+    /** «أثر ابتسامة». @param array<string, TemplateAsset> $assets */
+    private function dentalSmile(array $assets): DesignDocumentData
+    {
+        $layers = [
+            $this->image('frame', $assets, 'dental-smile-frame', 0, 0, 1080, 1920, true),
+            $this->text('eyebrow', $assets, 'font-noto-arabic', 'بكل فخر وامتنان', Language::Arabic, TextDirection::RightToLeft, 82, 250, 640, 66, 36, 500, PaletteRole::Accent),
+            $this->text('heading', $assets, 'font-reem-kufi', 'حفل تخرّج', Language::Arabic, TextDirection::RightToLeft, 80, 350, 650, 108, 68, 600, PaletteRole::PrimaryText),
+            $this->text('college', $assets, 'font-amiri', 'كلية طب وجراحة الفم والأسنان', Language::Arabic, TextDirection::RightToLeft, 80, 470, 650, 82, 40, 500, PaletteRole::SecondaryText),
+            $this->text('graduate-name', $assets, 'font-aref-ruqaa', 'مريم سالم', Language::Arabic, TextDirection::RightToLeft, 80, 625, 650, 170, 120, 400, PaletteRole::Accent),
+            $this->text('degree', $assets, 'font-noto-arabic', 'بكالوريوس طب وجراحة الفم والأسنان', Language::Arabic, TextDirection::RightToLeft, 80, 810, 650, 80, 34, 500, PaletteRole::PrimaryText),
+            $this->text('verse', $assets, 'font-amiri-quran', TemplateScripture::content('verse-20-114'), Language::Arabic, TextDirection::RightToLeft, 85, 960, 640, 170, 44, 400, PaletteRole::SecondaryText),
+            $this->text('invitation', $assets, 'font-amiri', 'يسعدنا حضوركم ومشاركتنا فرحة هذا الإنجاز', Language::Arabic, TextDirection::RightToLeft, 82, 1190, 650, 100, 38, 500, PaletteRole::PrimaryText),
+            $this->text('details', $assets, 'font-noto-arabic', "السبت 12/6/2027 · السادسة مساءً\nقاعة ميثاق · طرابلس", Language::Arabic, TextDirection::RightToLeft, 82, 1410, 650, 120, 34, 500, PaletteRole::SecondaryText),
+        ];
+
+        return new DesignDocumentData(
+            DesignSchema::VERSION,
+            new CanvasData(1, 1080, 1920, ColorValueData::palette(PaletteRole::Background), $layers, new CardMaterialData(CardMaterialPreset::Cotton, 1, 0.18)),
+            new PaletteData(1, '#f3f6f3', '#ffffff', '#173b47', '#58727a', '#318d89', '#a4d8cf'),
+            new SceneConfigData(
+                1,
+                new OpeningData(
+                    OpeningType::Envelope,
+                    1700,
+                    new EnvelopeData(EnvelopePresetId::ClassicFold, 1, ColorValueData::literal('#dce8e5'), ColorValueData::palette(PaletteRole::Surface), ColorValueData::literal('#318d89'), 'م س', new EnvelopeAppearanceData('graduation', 'medallion', 50, 52, 20)),
+                ),
+                [
+                    new EffectData(EffectId::Sparkle, 1, true, ColorValueData::palette(PaletteRole::Effect), 0.26, 0.7),
+                    new EffectData(EffectId::Smoke, 1, false, ColorValueData::palette(PaletteRole::Effect), 0.28, 0.65),
+                ],
+                new AudioData(false, null, 0.6),
+                MotionPolicy::System,
+                new InvitationCoverData('فرحة تخرّجنا', 'مريم سالم', '12/6/2027 · السادسة مساءً', 'يسعدنا حضوركم ومشاركتنا فرحة هذا الإنجاز', 'ar', 'halo', false),
+            ),
+        );
+    }
+
+    /** «نبضة كود». @param array<string, TemplateAsset> $assets */
+    private function codeAndLight(array $assets): DesignDocumentData
+    {
+        $layers = [
+            $this->image('frame', $assets, 'code-and-light-frame', 0, 0, 1080, 1920, true),
+            $this->text('eyebrow', $assets, 'font-noto-arabic', 'كلية تقنية المعلومات', Language::Arabic, TextDirection::RightToLeft, 90, 250, 740, 68, 38, 500, PaletteRole::Accent),
+            $this->text('heading', $assets, 'font-reem-kufi', 'حفل التخرّج', Language::Arabic, TextDirection::RightToLeft, 90, 365, 740, 112, 70, 600, PaletteRole::PrimaryText),
+            $this->text('graduate-name', $assets, 'font-aref-ruqaa', 'محمد سالم', Language::Arabic, TextDirection::RightToLeft, 90, 550, 740, 165, 120, 400, PaletteRole::Accent),
+            $this->text('message', $assets, 'font-amiri', 'من سطرٍ كتبناه، إلى مستقبلٍ نصنعه', Language::Arabic, TextDirection::RightToLeft, 100, 760, 720, 92, 42, 500, PaletteRole::SecondaryText),
+            $this->text('verse', $assets, 'font-amiri-quran', TemplateScripture::content('verse-58-11'), Language::Arabic, TextDirection::RightToLeft, 105, 910, 710, 250, 38, 400, PaletteRole::PrimaryText),
+            $this->text('invitation', $assets, 'font-amiri', 'يسعدنا حضوركم لمشاركة فرحة هذا الإنجاز', Language::Arabic, TextDirection::RightToLeft, 100, 1220, 720, 96, 38, 500, PaletteRole::PrimaryText),
+            $this->text('details', $assets, 'font-noto-arabic', "السبت 12/6/2027 · السادسة مساءً\nقاعة ميثاق · طرابلس", Language::Arabic, TextDirection::RightToLeft, 105, 1410, 710, 120, 34, 500, PaletteRole::SecondaryText),
+        ];
+
+        return new DesignDocumentData(
+            DesignSchema::VERSION,
+            new CanvasData(1, 1080, 1920, ColorValueData::palette(PaletteRole::Background), $layers, new CardMaterialData(CardMaterialPreset::Cotton, 1, 0.16)),
+            new PaletteData(1, '#f3f6f8', '#ffffff', '#182d42', '#526a7e', '#2369d8', '#79d7ed'),
+            new SceneConfigData(
+                1,
+                new OpeningData(
+                    OpeningType::Envelope,
+                    1700,
+                    new EnvelopeData(EnvelopePresetId::ClassicFold, 1, ColorValueData::literal('#dce8f5'), ColorValueData::palette(PaletteRole::Surface), ColorValueData::literal('#2369d8'), 'م س', new EnvelopeAppearanceData('graduation', 'medallion-octagon', 50, 52, 20)),
+                ),
+                [
+                    new EffectData(EffectId::Sparkle, 1, true, ColorValueData::palette(PaletteRole::Effect), 0.25, 0.75),
+                    new EffectData(EffectId::Smoke, 1, false, ColorValueData::palette(PaletteRole::Effect), 0.28, 0.65),
+                ],
+                new AudioData(false, null, 0.6),
+                MotionPolicy::System,
+                new InvitationCoverData('فرحة تخرّجنا', 'محمد سالم', '12/6/2027 · السادسة مساءً', 'من سطرٍ كتبناه، إلى مستقبلٍ نصنعه', 'ar', 'halo', false),
+            ),
+        );
+    }
+
+    /** «مدار المعرفة». @param array<string, TemplateAsset> $assets */
+    private function networkOrbit(array $assets): DesignDocumentData
+    {
+        $layers = [
+            $this->image('frame', $assets, 'network-orbit-frame', 0, 0, 1080, 1920, true),
+            $this->text('eyebrow', $assets, 'font-noto-arabic', 'كلية تقنية المعلومات', Language::Arabic, TextDirection::RightToLeft, 100, 210, 880, 64, 36, 500, PaletteRole::Accent),
+            $this->text('heading', $assets, 'font-reem-kufi', 'حفل التخرّج', Language::Arabic, TextDirection::RightToLeft, 100, 305, 880, 104, 64, 600, PaletteRole::PrimaryText),
+            $this->text('graduate-name', $assets, 'font-aref-ruqaa', 'ليان عمر', Language::Arabic, TextDirection::RightToLeft, 100, 825, 880, 165, 118, 400, PaletteRole::Accent),
+            $this->text('degree', $assets, 'font-amiri', 'بكالوريوس تقنية المعلومات', Language::Arabic, TextDirection::RightToLeft, 120, 1005, 840, 82, 40, 500, PaletteRole::PrimaryText),
+            $this->text('verse', $assets, 'font-amiri-quran', TemplateScripture::content('verse-39-9'), Language::Arabic, TextDirection::RightToLeft, 145, 1120, 790, 190, 40, 400, PaletteRole::SecondaryText),
+            $this->text('message', $assets, 'font-amiri', 'خطوةٌ جديدة في طريقٍ نصنعه بالمعرفة', Language::Arabic, TextDirection::RightToLeft, 130, 1345, 820, 90, 40, 500, PaletteRole::PrimaryText),
+            $this->text('event-date', $assets, 'font-noto-arabic', 'السبت 12/6/2027', Language::Arabic, TextDirection::RightToLeft, 120, 1570, 440, 62, 32, 500, PaletteRole::SecondaryText),
+            $this->text('event-time', $assets, 'font-noto-arabic', 'السادسة مساءً', Language::Arabic, TextDirection::RightToLeft, 520, 1570, 440, 62, 32, 500, PaletteRole::SecondaryText),
+            $this->text('venue', $assets, 'font-noto-arabic', 'جامعة بنغازي', Language::Arabic, TextDirection::RightToLeft, 130, 1740, 820, 60, 32, 500, PaletteRole::SecondaryText),
+        ];
+
+        return new DesignDocumentData(
+            DesignSchema::VERSION,
+            new CanvasData(1, 1080, 1920, ColorValueData::palette(PaletteRole::Background), $layers, new CardMaterialData(CardMaterialPreset::Cotton, 1, 0.2)),
+            new PaletteData(1, '#f5f4f1', '#fffefd', '#253647', '#607582', '#b86f4b', '#9ed4df'),
+            new SceneConfigData(
+                1,
+                new OpeningData(
+                    OpeningType::Envelope,
+                    1700,
+                    new EnvelopeData(EnvelopePresetId::ClassicFold, 1, ColorValueData::literal('#e5eaec'), ColorValueData::palette(PaletteRole::Surface), ColorValueData::literal('#b86f4b'), 'ل ع', new EnvelopeAppearanceData('graduation', 'embossed', 50, 52, 20)),
+                ),
+                [
+                    new EffectData(EffectId::Sparkle, 1, true, ColorValueData::palette(PaletteRole::Effect), 0.24, 0.72),
+                    new EffectData(EffectId::Smoke, 1, false, ColorValueData::palette(PaletteRole::Effect), 0.28, 0.65),
+                ],
+                new AudioData(false, null, 0.6),
+                MotionPolicy::System,
+                new InvitationCoverData('فرحة تخرّجنا', 'ليان عمر', '12/6/2027 · السادسة مساءً', 'خطوةٌ جديدة في طريقٍ نصنعه بالمعرفة', 'ar', 'halo', false),
             ),
         );
     }

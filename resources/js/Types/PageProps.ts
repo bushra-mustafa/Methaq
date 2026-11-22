@@ -13,6 +13,7 @@ export interface SharedPageProps {
     flash: { status?: string | null };
     errors: Record<string, string>;
     contactChannels?: ContactChannelDTO[];
+    whatsappInquiryPhone?: string | null;
     support?: { unread: number } | null;
     turnstile?: { siteKey: string } | null;
     analytics?: { enabled: boolean; domain: string | null; script: string | null; exclude: string | null };

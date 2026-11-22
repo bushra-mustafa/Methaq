@@ -38,9 +38,14 @@ function imageLayer(asset: EditorAsset, frame = frameForAsset(asset), locked = f
 export function addAsset(document: DesignDocument, asset: EditorAsset): DesignDocument {
     if (asset.type === 'font' || asset.type === 'audio') return document;
 
+    const layer = imageLayer(asset, frameForAsset(asset), asset.type === 'background');
+    const layers = asset.type === 'background'
+        ? [layer, ...document.canvas.layers]
+        : [...document.canvas.layers, layer];
+
     return {
         ...document,
-        canvas: { ...document.canvas, layers: [...document.canvas.layers, imageLayer(asset)] },
+        canvas: { ...document.canvas, layers },
     };
 }
 

@@ -23,4 +23,7 @@ enum TemplatePreset: string
     case GraduationNavy = 'graduation-navy';
     case QiranSand = 'qiran-sand';
     case GraduationDawn = 'graduation-dawn';
+    case DentalSmile = 'dental-smile';
+    case CodeAndLight = 'code-and-light';
+    case NetworkOrbit = 'network-orbit';
 }

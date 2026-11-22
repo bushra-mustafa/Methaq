@@ -1,9 +1,11 @@
-import { Link } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
 import { ArrowLeft } from "lucide-react";
 import { trackEvent } from "../../../Domains/Privacy/analytics";
 import Thumbnail from "../../Thumbnail";
 import { categoryLabels } from "../../../Types/Library";
 import type { LibraryTemplate } from "../../../Types/Library";
+import type { SharedPageProps } from "../../../Types/PageProps";
+import { templateInquiryUrl } from "../../../Domains/Editor/Services/templateInquiry";
 
 interface HomeTemplateCardProps {
     template: LibraryTemplate;
@@ -18,8 +20,10 @@ export default function HomeTemplateCard({
     isAuthenticated,
     index,
 }: HomeTemplateCardProps) {
+    const { whatsappInquiryPhone } = usePage<SharedPageProps>().props;
     const colors = [...new Set(Object.values(template.palette))].slice(0, 5);
     const useHref = `/start/${encodeURIComponent(template.slug)}`;
+    const inquiryHref = templateInquiryUrl(whatsappInquiryPhone, template.name);
     const tilt = ["-rotate-[1.5deg]", "rotate-1", "-rotate-[0.75deg]", "rotate-[1.25deg]"][index % 4];
     const drop = index % 2 === 1 ? "lg:translate-y-10" : "";
 
@@ -58,14 +62,28 @@ export default function HomeTemplateCard({
                         ))}
                     </div>
                 )}
-                <Link
-                    href={useHref}
-                    onClick={() => trackEvent("template_start")}
-                    className="inline-flex min-h-11 items-center gap-2 self-start text-[15px] font-semibold text-methaq-primary underline decoration-methaq-gold/60 decoration-1 underline-offset-8 transition-[text-decoration-color] hover:decoration-methaq-gold"
-                >
-                    {isAuthenticated ? "استخدمي هذا القالب" : "أنشئي حساباً لاستخدامه"}
-                    <ArrowLeft size={16} aria-hidden="true" />
-                </Link>
+                <span className="inline-flex w-fit rounded-full border border-methaq-gold/35 px-3 py-1 text-[13px] font-semibold text-methaq-gold-dark">{template.priceLabel ?? "السعر غير محدد"}</span>
+                {template.isPriced ? (
+                    <Link
+                        href={useHref}
+                        onClick={() => trackEvent("template_start")}
+                        className="inline-flex min-h-11 items-center gap-2 self-start text-[15px] font-semibold text-methaq-primary underline decoration-methaq-gold/60 decoration-1 underline-offset-8 transition-[text-decoration-color] hover:decoration-methaq-gold"
+                    >
+                        {isAuthenticated ? "استخدمي هذا القالب" : "أنشئي حساباً لاستخدامه"}
+                        <ArrowLeft size={16} aria-hidden="true" />
+                    </Link>
+                ) : (
+                    <a
+                        href={inquiryHref ?? "/contact"}
+                        target={inquiryHref ? "_blank" : undefined}
+                        rel={inquiryHref ? "noopener noreferrer" : undefined}
+                        onClick={() => trackEvent("template_inquiry")}
+                        className="inline-flex min-h-11 items-center gap-2 self-start text-[15px] font-semibold text-methaq-primary underline decoration-methaq-gold/60 decoration-1 underline-offset-8 transition-[text-decoration-color] hover:decoration-methaq-gold"
+                    >
+                        {inquiryHref ? "استفسري عن السعر عبر واتساب" : "استفسري عن السعر"}
+                        <ArrowLeft size={16} aria-hidden="true" />
+                    </a>
+                )}
             </figcaption>
         </figure>
     );

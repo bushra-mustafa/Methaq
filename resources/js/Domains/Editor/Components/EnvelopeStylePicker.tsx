@@ -5,7 +5,7 @@ import { InvitationEnvelope } from './InvitationEnvelope';
 
 const styles: Array<{ id: EnvelopeAppearance['style']; name: string; detail: string }> = [
     { id: 'wedding-relief', name: 'زفاف بارز', detail: 'زخارف نباتية بارزة وطية منحنية' },
-    { id: 'graduation', name: 'تخرّج', detail: 'قبعة التخرّج وأغصان الغار الذهبية' },
+    { id: 'graduation', name: 'تخرّج', detail: 'ظرف عاجي بختم أكاديمي ونقش غار هادئ' },
     { id: 'classic', name: 'كلاسيكي', detail: 'طية مثلثة تقليدية' },
     { id: 'luxury', name: 'إطار ذهبي', detail: 'لمعة ناعمة وحواف ذهبية' },
     { id: 'minimal', name: 'بسيط', detail: 'طية قصيرة بخطوط هادئة' },

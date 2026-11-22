@@ -74,8 +74,13 @@ final class TemplateLibrarySeeder extends Seeder
                     'default_palette_json' => $columns['palette_json'],
                     'schema_version' => $columns['schema_version'],
                 ]),
-                // Visibility, order, price and locked features belong to the administrator after the first seed.
-                ...($isNew ? ['is_active' => true, 'is_featured' => true, 'sort_order' => $position + 1] : []),
+                // Commerce and visibility stay administrator-owned after the first seed.
+                ...($isNew ? [
+                    'is_active' => true,
+                    'is_featured' => true,
+                    'sort_order' => $position + 1,
+                    'price_minor' => $definition['price_minor'] ?? 0,
+                ] : []),
             ])->save();
 
             if (! $designedByAdmin) {
@@ -133,6 +138,12 @@ final class TemplateLibrarySeeder extends Seeder
             'supportsOpacity' => true,
             'allowedPlacements' => ['canvas', 'collection'],
         ];
+        $paperBackgroundLicense = [
+            'license' => 'User-provided image, enhanced at user request',
+            'source' => 'User-provided image enhanced with OpenAI ImageGen for Methaq on 2026-11-22',
+            'rightsConfirmed' => true,
+            'commercialUse' => true,
+        ];
         $ivoryLicense = [
             'license' => 'Methaq proprietary',
             'source' => 'Generated for Methaq with imagegen (see storage/app/private/editor/provenance/ivory-wedding-assets.json)',
@@ -144,6 +155,10 @@ final class TemplateLibrarySeeder extends Seeder
             $this->visualAsset('burgundy-arch-frame', 'إطار قوس عنابي', AssetType::Frame, 'frames/arches/burgundy-arch-frame.svg', 'assets/v1/frames/arches/burgundy-arch-frame.png', 1080, 1920, $visualCapabilities, $visualLicense),
             $this->visualAsset('heritage-geometric-frame', 'إطار تراثي هندسي', AssetType::Frame, 'frames/geometric/heritage-geometric-frame.svg', 'assets/v1/frames/geometric/heritage-geometric-frame.png', 1080, 1920, $visualCapabilities, $visualLicense),
             $this->visualAsset('graduation-rays-frame', 'إطار أشعة التخرج', AssetType::Frame, 'frames/graduation/graduation-rays-frame.svg', 'assets/v1/frames/graduation/graduation-rays-frame.png', 1080, 1920, $visualCapabilities, $visualLicense),
+            $this->rasterBackgroundAsset('soft-veil-flowers-background', 'شيفون وورد أبيض', 'backgrounds/paper/soft-veil-flowers.png', 'backgrounds/paper/soft-veil-flowers.webp', 'sheer-veil', $rasterCapabilities, $paperBackgroundLicense),
+            $this->rasterBackgroundAsset('ivory-linen-botanical-background', 'كتان عاجي مزهر', 'backgrounds/paper/ivory-linen-botanical.png', 'backgrounds/paper/ivory-linen-botanical.webp', 'linen-botanical', $rasterCapabilities, $paperBackgroundLicense),
+            $this->rasterBackgroundAsset('cotton-gold-frame-background', 'قطن بإطار ذهبي', 'backgrounds/paper/cotton-gold-frame.png', 'backgrounds/paper/cotton-gold-frame.webp', 'cotton-gold-frame', $rasterCapabilities, $paperBackgroundLicense),
+            $this->rasterBackgroundAsset('linen-raised-lace-background', 'كتان بدانتيل بارز', 'backgrounds/paper/linen-raised-lace.png', 'backgrounds/paper/linen-raised-lace.webp', 'linen-raised-lace', $rasterCapabilities, $paperBackgroundLicense),
             $this->visualAsset('botanical-corner-left', 'غصن نباتي يسار', AssetType::Decoration, 'ornaments/botanical/botanical-corner-left.svg', 'assets/v1/ornaments/botanical/botanical-corner-left.png', 480, 700, $visualCapabilities, $visualLicense),
             $this->visualAsset('botanical-corner-right', 'غصن نباتي يمين', AssetType::Decoration, 'ornaments/botanical/botanical-corner-right.svg', 'assets/v1/ornaments/botanical/botanical-corner-right.png', 480, 700, $visualCapabilities, $visualLicense),
             $this->visualAsset('gold-divider', 'فاصل ذهبي', AssetType::Decoration, 'ornaments/dividers/gold-divider.svg', 'assets/v1/ornaments/dividers/gold-divider.png', 600, 80, $visualCapabilities, $visualLicense),
@@ -197,6 +212,9 @@ final class TemplateLibrarySeeder extends Seeder
             $this->visualAsset('qiran-pin-icon', 'أيقونة موقع', AssetType::Icon, 'icons/qiran/qiran-pin-icon.svg', 'assets/v1/icons/qiran/qiran-pin-icon.png', 520, 520, $visualCapabilities, $visualLicense, 'methaq-occasion-packages'),
             $this->visualAsset('qiran-clock-icon', 'أيقونة ساعة', AssetType::Icon, 'icons/qiran/qiran-clock-icon.svg', 'assets/v1/icons/qiran/qiran-clock-icon.png', 520, 520, $visualCapabilities, $visualLicense, 'methaq-occasion-packages'),
             $this->visualAsset('graduation-dawn-frame', 'كتاب وخطوات الصعود', AssetType::Frame, 'frames/graduation/graduation-dawn-frame.svg', 'assets/v1/frames/graduation/graduation-dawn-frame.png', 1080, 1920, $visualCapabilities, $visualLicense, 'methaq-card-designer'),
+            $this->visualAsset('dental-smile-frame', 'مرآة طب الأسنان', AssetType::Frame, 'frames/graduation/dental-smile-frame.svg', 'assets/v1/frames/graduation/dental-smile-frame.png', 1080, 1920, $visualCapabilities, $visualLicense, 'methaq-card-designer'),
+            $this->visualAsset('code-and-light-frame', 'مسارات البيانات', AssetType::Frame, 'frames/graduation/code-and-light-frame.svg', 'assets/v1/frames/graduation/code-and-light-frame.png', 1080, 1920, $visualCapabilities, $visualLicense, 'methaq-card-designer'),
+            $this->visualAsset('network-orbit-frame', 'كرة بيانات مدارية', AssetType::Frame, 'frames/graduation/network-orbit-frame.svg', 'assets/v1/frames/graduation/network-orbit-frame.png', 1080, 1920, $visualCapabilities, $visualLicense, 'methaq-card-designer'),
             $this->visualAsset('noir-paper-frame', 'إطار ورقة ليلة عنابية', AssetType::Frame, 'frames/paper/noir-paper-frame.svg', 'assets/v1/frames/paper/noir-paper-frame.png', 1080, 1920, $visualCapabilities, $visualLicense, 'methaq-henna-noir'),
         ];
     }
@@ -349,9 +367,37 @@ final class TemplateLibrarySeeder extends Seeder
                 'slug' => TemplatePreset::GraduationDawn->value,
                 'name' => 'خطوة للنور',
                 'category' => EventCategory::Graduation,
+                'price_minor' => 30_000,
                 'thumbnail_path' => 'editor/previews/templates/graduation-dawn.png',
                 'preset' => TemplatePreset::GraduationDawn,
                 'assets' => ['graduation-dawn-frame', 'font-amiri', 'font-amiri-quran', 'font-aref-ruqaa', 'font-noto-arabic', 'font-reem-kufi'],
+            ],
+            [
+                'slug' => TemplatePreset::DentalSmile->value,
+                'name' => 'أثر ابتسامة',
+                'category' => EventCategory::Graduation,
+                'price_minor' => 40_000,
+                'thumbnail_path' => 'editor/previews/templates/dental-smile.png',
+                'preset' => TemplatePreset::DentalSmile,
+                'assets' => ['dental-smile-frame', 'font-amiri', 'font-amiri-quran', 'font-aref-ruqaa', 'font-noto-arabic', 'font-reem-kufi'],
+            ],
+            [
+                'slug' => TemplatePreset::CodeAndLight->value,
+                'name' => 'نبضة كود',
+                'category' => EventCategory::Graduation,
+                'price_minor' => 50_000,
+                'thumbnail_path' => 'editor/previews/templates/code-and-light.png',
+                'preset' => TemplatePreset::CodeAndLight,
+                'assets' => ['code-and-light-frame', 'font-amiri', 'font-amiri-quran', 'font-aref-ruqaa', 'font-noto-arabic', 'font-reem-kufi'],
+            ],
+            [
+                'slug' => TemplatePreset::NetworkOrbit->value,
+                'name' => 'مدار المعرفة',
+                'category' => EventCategory::Graduation,
+                'price_minor' => 60_000,
+                'thumbnail_path' => 'editor/previews/templates/network-orbit.png',
+                'preset' => TemplatePreset::NetworkOrbit,
+                'assets' => ['network-orbit-frame', 'font-amiri', 'font-amiri-quran', 'font-aref-ruqaa', 'font-noto-arabic', 'font-reem-kufi'],
             ],
         ];
     }
@@ -496,6 +542,41 @@ final class TemplateLibrarySeeder extends Seeder
             'width' => $width,
             'height' => $height,
             'metadata' => $this->visualMetadata($original, $type, $sourceProject),
+            'capabilities' => $capabilities,
+            'license_metadata' => $license,
+            'asset_version' => 1,
+        ];
+    }
+
+    /** @param array<string, mixed> $capabilities @param array<string, mixed> $license */
+    private function rasterBackgroundAsset(
+        string $slug,
+        string $name,
+        string $original,
+        string $preview,
+        string $style,
+        array $capabilities,
+        array $license,
+    ): array {
+        return [
+            'slug' => $slug,
+            'name' => $name,
+            'type' => AssetType::Background,
+            'original_path' => 'editor/assets/v1/'.$original,
+            'preview_path' => 'editor/previews/assets/v1/'.$preview,
+            'mime_type' => 'image/png',
+            'width' => 1080,
+            'height' => 1920,
+            'metadata' => [
+                'sourceProject' => 'methaq-user-provided-paper-styles',
+                'neutralExample' => true,
+                'family' => 'paper',
+                'category' => 'background',
+                'placement' => 'canvas',
+                'orientation' => 'full',
+                'style' => $style,
+                'colorMode' => 'fixed',
+            ],
             'capabilities' => $capabilities,
             'license_metadata' => $license,
             'asset_version' => 1,

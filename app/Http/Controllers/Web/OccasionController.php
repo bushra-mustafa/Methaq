@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web;
 
 use App\Domains\Editor\Actions\ListTemplateLibraryAction;
+use App\Domains\Editor\Services\TemplateInquiry;
 use App\Domains\Events\Enums\EventCategory;
 use App\Http\Controllers\Controller;
 use App\Http\Support\PageMeta;
@@ -14,7 +15,7 @@ use Inertia\Response;
 /** A landing page per occasion: what Methaq offers for it and the templates priced for it. */
 final class OccasionController extends Controller
 {
-    public function __invoke(string $slug, ListTemplateLibraryAction $listLibrary): Response
+    public function __invoke(string $slug, ListTemplateLibraryAction $listLibrary, TemplateInquiry $inquiry): Response
     {
         $category = EventCategory::fromSlug($slug);
         abort_if($category === null, 404);
@@ -25,6 +26,7 @@ final class OccasionController extends Controller
         return Inertia::render('Web/Occasion', [
             'occasion' => ['slug' => $category->slug(), 'label' => $category->label(), ...$pitch],
             'templates' => $templates,
+            'whatsappInquiryPhone' => $inquiry->whatsappPhone(),
             'occasions' => array_map(
                 static fn (EventCategory $other): array => ['slug' => $other->slug(), 'label' => $other->label()],
                 EventCategory::cases(),
