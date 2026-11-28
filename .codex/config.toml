@@ -1,3 +1,12 @@
 [mcp_servers.laravel-boost]
 command = "php"
-args = ["artisan", "boost:mcp"]
+args = [
+    "artisan",
+    "boost:mcp",
+]
+
+[mcp_servers.21st]
+url = "https://21st.dev/api/mcp"
+
+[mcp_servers.21st.http_headers]
+x-api-key = "21st_sk_b2119083951c4b4662602286d02597005df61be95aeafb649f92083486f91bb9"
