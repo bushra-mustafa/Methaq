@@ -37,6 +37,10 @@ The editor currently includes event design and presentation pages, document vali
 
 This snapshot records verified implementation, not a change to the approved product plan. Update it when implementation status or routes change; do not mark checklist items complete without implementation and verification evidence.
 
+## Wave of fixes from the tester report — 2026-11-28
+
+Implemented locally, not committed or deployed; decisions are in requirements/08-decisions.md (2026-11-28). Events gain owner edits of title and date while unpaid drafts, soft deletion of unpaid drafts without pending orders (`deleted_at`), and card date text rewriting (`EventDateTextRewriter`). The publish request requires `details_confirmed`. Administrators change a postponed date in Filament (`ChangeEventDateAsAdministratorAction`, audited). Manual transfers record a fixed reference `MQ-` plus the event id, transfer date, amount in LYD and the receiving account; approval and rejection e-mail the owner; overdue receipts can alert `METHAQ_REVIEW_ALERT_EMAIL` once per order. New event addresses carry a 4-character random suffix; the transliteration is frozen in `SubdomainSlug`. Migrations added in this wave must run before the release is switched. Browser checks of the create form, the delete dialog, the review block and the payment page are still pending.
+
 ## Optional future refactoring notes
 
 These notes are non-binding proposals, not current architecture requirements. If the editor service area grows, a separate review may consider grouping HTTP transport or Fabric rendering adapters into submodules while preserving the `Editor` boundary and public contracts. The current `Editor/Services` structure remains unchanged unless a later task explicitly authorizes and scopes a refactor.

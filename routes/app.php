@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\StoreTemplateThumbnailController;
 use App\Http\Controllers\App\ClaimFreeOfferController;
 use App\Http\Controllers\App\CreateEventController;
 use App\Http\Controllers\App\DashboardController;
+use App\Http\Controllers\App\DeleteEventController;
 use App\Http\Controllers\App\EventEditorController;
 use App\Http\Controllers\App\EventPaymentController;
 use App\Http\Controllers\App\EventPresentationController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\App\ShowSupportThreadController;
 use App\Http\Controllers\App\StoreEventController;
 use App\Http\Controllers\App\StoreSupportThreadController;
 use App\Http\Controllers\App\SubmitPaymentReceiptController;
+use App\Http\Controllers\App\UpdateEventDetailsController;
 use App\Http\Controllers\App\WhatsAppVerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -93,6 +95,14 @@ Route::post('/events/{event}/publish', PublishEventController::class)
 Route::patch('/events/{event}/design', SaveEventDesignController::class)
     ->whereNumber('event')
     ->name('events.design.update');
+
+Route::patch('/events/{event}/details', UpdateEventDetailsController::class)
+    ->whereNumber('event')
+    ->name('events.details.update');
+
+Route::delete('/events/{event}', DeleteEventController::class)
+    ->whereNumber('event')
+    ->name('events.destroy');
 
 Route::get('/support', ListSupportThreadsController::class)->name('support.index');
 Route::post('/support', StoreSupportThreadController::class)->middleware('throttle:6,1')->name('support.store');

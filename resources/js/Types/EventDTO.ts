@@ -29,6 +29,10 @@ export interface EventDTO {
     invitationUrl: string;
     /** True once the invitation has been published: the owner no longer edits the design, only the Methaq team does. */
     designLocked: boolean;
+    /** Event date in the invitation timezone, e.g. «الأحد 20 ديسمبر 2026، 8:00 مساءً (بتوقيت ليبيا)». */
+    event_date_label: string;
+    /** Last day the link works, e.g. «نهاية يوم الثلاثاء 22 ديسمبر». */
+    expiry_label: string;
 }
 
 export interface EventTemplateOption {

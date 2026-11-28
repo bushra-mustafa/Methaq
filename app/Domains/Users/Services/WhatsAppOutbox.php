@@ -27,8 +27,9 @@ final class WhatsAppOutbox
 
     public function receiptSubmitted(Order $order): void
     {
+        $reference = $order->transfer_reference !== null ? ' رقم المرجع: '.$order->transfer_reference.'.' : '';
         $this->record('receipt-'.$order->getKey(), (string) CloudMsgSettings::get('admin_phone'),
-            'وصل إثبات دفع جديد للدعوة رقم '.$order->event_id.'، باسم '.$order->user->name.'. راجعيه من لوحة الإدارة: '.url('/admin/orders'), kind: 'receipt');
+            'وصل إثبات دفع جديد للدعوة رقم '.$order->event_id.'، باسم '.$order->user->name.'.'.$reference.' للمراجعة من لوحة الإدارة: '.url('/admin/orders'), kind: 'receipt');
     }
 
     public function paymentApproved(Order $order): void
@@ -38,7 +39,7 @@ final class WhatsAppOutbox
             return;
         }
         $this->record('payment-approved-'.$order->getKey(), $owner->whatsapp_phone,
-            'تم اعتماد الدفع للدعوة رقم '.$order->event_id.' «'.$order->event->title.'». لنشرها، ردي بكلمة نشر. إذا عندك أكثر من دعوة، اكتبي: نشر '.$order->event_id,
+            'تم اعتماد الدفع للدعوة رقم '.$order->event_id.' «'.$order->event->title.'». يمكن نشرها الآن من الموقع. النشر عبر واتساب اختياري: الرد بكلمة نشر، وإذا توجد أكثر من دعوة فالصيغة: نشر '.$order->event_id,
             (int) $owner->getKey(), kind: 'approval');
     }
 

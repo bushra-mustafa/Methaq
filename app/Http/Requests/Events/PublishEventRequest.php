@@ -27,6 +27,7 @@ final class PublishEventRequest extends FormRequest
         return [
             'render' => ['required', 'file', 'mimetypes:image/png', 'max:'.self::MAX_RENDER_KILOBYTES],
             'expectedRevision' => ['required', 'integer', 'min:1', 'max:4294967295'],
+            'details_confirmed' => ['required', 'accepted'],
             'status' => ['prohibited'],
             'is_paid' => ['prohibited'],
             'published_at' => ['prohibited'],
@@ -42,6 +43,8 @@ final class PublishEventRequest extends FormRequest
             'render.mimetypes' => 'صورة البطاقة غير صالحة. حدّثي الصفحة وحاولي مرة أخرى.',
             'render.max' => 'حجم صورة البطاقة أكبر من المسموح.',
             'render.uploaded' => 'تعذّر رفع صورة البطاقة. حاولي مرة أخرى.',
+            'details_confirmed.required' => 'يُرجى مراجعة بيانات الدعوة وتأكيدها قبل النشر.',
+            'details_confirmed.accepted' => 'يُرجى مراجعة بيانات الدعوة وتأكيدها قبل النشر.',
         ];
     }
 

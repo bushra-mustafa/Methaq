@@ -50,7 +50,7 @@ final class AudioUploadTest extends TestCase
     {
         $admin = $this->administrator();
 
-        $asset = app(UploadAudioAssetAction::class)->execute($admin, 'نغمة الفرح', $this->realWav(), 'تأليف ميثاق', true);
+        $asset = app(UploadAudioAssetAction::class)->execute($admin, 'نغمة الفرح', $this->realWav(), 'تأليف ميثاق', 'عقد رقم 12', true);
 
         $this->assertSame(AssetType::Audio, $asset->type);
         $this->assertContains($asset->mime_type, ['audio/wav', 'audio/x-wav']);
@@ -58,7 +58,13 @@ final class AudioUploadTest extends TestCase
         $this->assertStringEndsWith('.wav', $asset->preview_path);
         Storage::disk('public')->assertExists(substr($asset->preview_path, strlen('storage/')));
         Storage::disk('local')->assertExists($asset->original_path);
-        $this->assertSame(['source' => 'تأليف ميثاق', 'rightsConfirmed' => true, 'uploadedBy' => $admin->getKey()], $asset->license_metadata);
+        $this->assertSame([
+            'source' => 'تأليف ميثاق',
+            'licenseSource' => 'تأليف ميثاق',
+            'licenseReference' => 'عقد رقم 12',
+            'rightsConfirmed' => true,
+            'uploadedBy' => $admin->getKey(),
+        ], $asset->license_metadata);
         $this->assertDatabaseHas('audit_logs', ['action' => 'template_asset.uploaded', 'subject_id' => $asset->getKey()]);
         $this->assertContains((string) $asset->getKey(), array_column((new EditorLibrary)->assets([]), 'id'));
     }
@@ -71,11 +77,11 @@ final class AudioUploadTest extends TestCase
         $huge = UploadedFile::fake()->create('big.mp3', 11 * 1024);
 
         foreach ([
-            fn () => $action->execute($admin, 'ملف', $script, 'مصدر', true),
-            fn () => $action->execute($admin, 'ملف', $huge, 'مصدر', true),
-            fn () => $action->execute($admin, 'ملف', $this->realWav(), 'مصدر', false),
-            fn () => $action->execute($admin, 'ملف', $this->realWav(), '  ', true),
-            fn () => $action->execute($admin, '', $this->realWav(), 'مصدر', true),
+            fn () => $action->execute($admin, 'ملف', $script, 'مصدر', 'مرجع', true),
+            fn () => $action->execute($admin, 'ملف', $huge, 'مصدر', 'مرجع', true),
+            fn () => $action->execute($admin, 'ملف', $this->realWav(), 'مصدر', 'مرجع', false),
+            fn () => $action->execute($admin, 'ملف', $this->realWav(), '  ', 'مرجع', true),
+            fn () => $action->execute($admin, '', $this->realWav(), 'مصدر', 'مرجع', true),
         ] as $attempt) {
             try {
                 $attempt();
@@ -90,6 +96,42 @@ final class AudioUploadTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
+    public function test_an_upload_without_a_licence_source_or_reference_is_refused_and_nothing_is_kept(): void
+    {
+        $admin = $this->administrator();
+        $action = app(UploadAudioAssetAction::class);
+
+        foreach ([
+            ['licence source' => '', 'licence reference' => 'عقد رقم 12'],
+            ['licence source' => 'تأليف ميثاق', 'licence reference' => ''],
+            ['licence source' => 'تأليف ميثاق', 'licence reference' => '   '],
+            ['licence source' => str_repeat('م', 256), 'licence reference' => 'عقد رقم 12'],
+            ['licence source' => 'تأليف ميثاق', 'licence reference' => str_repeat('ع', 501)],
+        ] as $declarations) {
+            try {
+                $action->execute($admin, 'نغمة', $this->realWav(), $declarations['licence source'], $declarations['licence reference'], true);
+                $this->fail('An upload without a complete licence was accepted.');
+            } catch (ValidationException) {
+                // expected
+            }
+        }
+
+        $this->assertSame(0, TemplateAsset::query()->where('type', 'audio')->count());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_the_upload_form_requires_both_licence_fields(): void
+    {
+        $this->actingAs($this->administrator());
+
+        Livewire::test(ManageAudioTracks::class)
+            ->callAction(TestAction::make('upload'), ['name' => 'نغمة', 'rights' => true])
+            ->assertHasActionErrors(['license_source' => 'required', 'license_reference' => 'required']);
+
+        $this->assertSame(0, TemplateAsset::query()->where('type', 'audio')->count());
+    }
+
     public function test_customers_cannot_upload_or_open_the_audio_page(): void
     {
         $customer = User::factory()->create();
@@ -97,13 +139,13 @@ final class AudioUploadTest extends TestCase
         $this->actingAs($customer)->get('/admin/audio-tracks')->assertForbidden();
 
         $this->expectException(AuthorizationException::class);
-        app(UploadAudioAssetAction::class)->execute($customer, 'نغمة', $this->realWav(), 'مصدر', true);
+        app(UploadAudioAssetAction::class)->execute($customer, 'نغمة', $this->realWav(), 'مصدر', 'مرجع', true);
     }
 
     public function test_the_admin_page_lists_tracks_and_hides_one_with_a_reason_without_deleting_it(): void
     {
         $admin = $this->administrator();
-        $asset = app(UploadAudioAssetAction::class)->execute($admin, 'نغمة', $this->realWav(), 'مصدر', true);
+        $asset = app(UploadAudioAssetAction::class)->execute($admin, 'نغمة', $this->realWav(), 'مصدر', 'مرجع', true);
         $this->actingAs($admin);
 
         Livewire::test(ManageAudioTracks::class)

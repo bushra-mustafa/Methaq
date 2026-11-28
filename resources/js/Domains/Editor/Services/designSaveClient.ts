@@ -55,35 +55,61 @@ async function readJson(response: JsonResponse): Promise<unknown> {
     }
 }
 
-export async function saveDesign(endpoint: string, payload: SaveDesignPayload, signal: AbortSignal): Promise<DesignSnapshot> {
+export const SAVE_TIMEOUT_MS = 25_000;
+const SAVE_TIMEOUT_MESSAGE = 'تأخر الحفظ. حاول مرة أخرى.';
+
+/**
+ * Saves the whole document. A request still running after `timeoutMs` is aborted and reported as a
+ * retryable error; a cancellation by the caller is passed through untouched.
+ */
+export async function saveDesign(endpoint: string, payload: SaveDesignPayload, signal: AbortSignal, timeoutMs: number = SAVE_TIMEOUT_MS): Promise<DesignSnapshot> {
     const validated = parseSaveDesignPayload(payload);
-    let response: Response;
+    const request = new AbortController();
+    let timedOut = false;
+    const abortWithCaller = (): void => request.abort();
+    if (signal.aborted) request.abort();
+    else signal.addEventListener('abort', abortWithCaller, { once: true });
+    const timer = setTimeout(() => {
+        timedOut = true;
+        request.abort();
+    }, timeoutMs);
+
     try {
-        response = await fetch(endpoint, {
-            method: 'PATCH',
-            credentials: 'same-origin',
-            signal,
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-XSRF-TOKEN': csrfToken(),
-            },
-            body: JSON.stringify(validated),
-        });
-    } catch (error: unknown) {
-        if (error instanceof DOMException && error.name === 'AbortError') throw error;
-        throw new DesignSaveError('تعذّر الاتصال بالخادم. احتفظنا بتعديلاتك محلياً.');
-    }
+        let response: Response;
+        try {
+            response = await fetch(endpoint, {
+                method: 'PATCH',
+                credentials: 'same-origin',
+                signal: request.signal,
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-XSRF-TOKEN': csrfToken(),
+                },
+                body: JSON.stringify(validated),
+            });
+        } catch (error: unknown) {
+            if (error instanceof DOMException && error.name === 'AbortError') {
+                if (timedOut) throw new DesignSaveError(SAVE_TIMEOUT_MESSAGE);
+                throw error;
+            }
+            throw new DesignSaveError('تعذّر الاتصال بالخادم. احتفظنا بتعديلاتك محلياً.');
+        }
 
-    const body = await readJson(response);
-    if (response.status === 409) {
-        const payloadRecord = record(body);
-        throw new DesignSaveConflictError(parseDesignSnapshot(payloadRecord?.snapshot));
-    }
-    if (!response.ok) {
-        throw new DesignSaveError(responseMessage(body) ?? 'تعذّر حفظ التصميم. حاولي مرة أخرى.', response.status);
-    }
+        const body = await readJson(response);
+        if (timedOut) throw new DesignSaveError(SAVE_TIMEOUT_MESSAGE);
+        if (response.status === 409) {
+            const payloadRecord = record(body);
+            throw new DesignSaveConflictError(parseDesignSnapshot(payloadRecord?.snapshot));
+        }
+        if (!response.ok) {
+            throw new DesignSaveError(responseMessage(body) ?? 'تعذّر حفظ التصميم. حاولي مرة أخرى.', response.status);
+        }
 
-    return parseDesignSnapshot(body);
+        return parseDesignSnapshot(body);
+    } finally {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', abortWithCaller);
+    }
 }

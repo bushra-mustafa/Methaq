@@ -8,7 +8,7 @@ import '../../../css/invitation.css';
 import '../../../css/guest-invitation.css';
 
 interface Props {
-    event: { title: string; eventDate: string; timezone: string };
+    event: { title: string; eventDate: string; timezone: string; event_date_label: string; expiry_label: string };
     cardUrl: string;
     palette: Palette;
     scene: SceneConfig;
@@ -21,7 +21,7 @@ export default function Show({ event, cardUrl, palette, scene, assets, rsvpEnabl
         <Head title={event.title} />
         <InvitationPlayer assets={assets} scene={scene} palette={palette} cardUrl={cardUrl} title={event.title} viewport="desktop" />
         <div className="guest-invitation-details">
-            <p className="guest-invitation-date">{event.eventDate}</p>
+            <p className="guest-invitation-date">{event.event_date_label}</p>
             {rsvpEnabled && <RsvpForm />}
         </div>
     </main>;

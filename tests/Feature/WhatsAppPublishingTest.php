@@ -16,6 +16,7 @@ use App\Domains\Payments\Actions\ApprovePaymentAction;
 use App\Domains\Payments\Enums\OrderStatus;
 use App\Domains\Payments\Models\Order;
 use App\Domains\Payments\Services\ManualPaymentEligibility;
+use App\Domains\Payments\Services\TransferReference;
 use App\Domains\Users\Actions\ProcessCloudMsgWebhookAction;
 use App\Domains\Users\Actions\UpdateUserProfileAction;
 use App\Domains\Users\Models\CloudMsgWebhook;
@@ -65,7 +66,7 @@ final class WhatsAppPublishingTest extends TestCase
         $this->actingAs($event->user)->post('/app/events/'.$event->id.'/payment', [
             'receipt' => UploadedFile::fake()->image('receipt.jpg'),
             'render' => $this->render(), 'expectedRevision' => 1,
-        ])->assertSessionHasNoErrors()->assertRedirect();
+        ] + $this->transferDetails($event))->assertSessionHasNoErrors()->assertRedirect();
         $order = Order::query()->sole();
         $this->assertSame($event->user->whatsapp_phone, $order->whatsapp_phone);
         Storage::disk('local')->assertExists($event->design->refresh()->prepared_render_path);
@@ -169,7 +170,7 @@ final class WhatsAppPublishingTest extends TestCase
         $this->actingAs($event->user);
         $this->post('/app/events/'.$event->id.'/payment', ['receipt' => UploadedFile::fake()->image('receipt.jpg')])->assertSessionHasErrors('render');
         $event->user->forceFill(['whatsapp_verified_at' => null])->save();
-        $this->post('/app/events/'.$event->id.'/payment', ['receipt' => UploadedFile::fake()->image('receipt.jpg'), 'render' => $this->render(), 'expectedRevision' => 1])->assertSessionHasErrors('phone');
+        $this->post('/app/events/'.$event->id.'/payment', ['receipt' => UploadedFile::fake()->image('receipt.jpg'), 'render' => $this->render(), 'expectedRevision' => 1] + $this->transferDetails($event))->assertSessionHasErrors('phone');
         $this->assertDatabaseCount('orders', 0);
         $this->assertDatabaseCount('whatsapp_messages', 0);
     }
@@ -190,7 +191,7 @@ final class WhatsAppPublishingTest extends TestCase
     {
         $event = $this->draft();
         $this->pay($event);
-        $this->actingAs($event->user)->post('/app/events/'.$event->id.'/publish', ['render' => $this->render(), 'expectedRevision' => 1])->assertSessionHasNoErrors();
+        $this->actingAs($event->user)->post('/app/events/'.$event->id.'/publish', ['render' => $this->render(), 'expectedRevision' => 1, 'details_confirmed' => true])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('whatsapp_messages', ['deduplication_key' => 'invitation-published-'.$event->id]);
         DB::beginTransaction();
         app(WhatsAppOutbox::class)->record('rolled-back', '+218910000099', 'not sent');
@@ -348,5 +349,16 @@ final class WhatsAppPublishingTest extends TestCase
         $raw = json_encode($payload, JSON_THROW_ON_ERROR);
         $timestamp = (string) now()->timestamp;
         $this->call('POST', '/hooks/cloudmsg', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_X_CLOUDMSG_TIMESTAMP' => $timestamp, 'HTTP_X_CLOUDMSG_EVENT_ID' => $payload['id'], 'HTTP_X_CLOUDMSG_SIGNATURE' => 'v1='.hash_hmac('sha256', $timestamp.'.'.$raw, 'test-secret')], $raw)->assertNoContent();
+    }
+
+    /** @return array{transfer_reference: string, transfer_date: string, transferred_amount: int, bank_account_id: null} */
+    private function transferDetails(Event $event): array
+    {
+        return [
+            'transfer_reference' => TransferReference::forEvent($event),
+            'transfer_date' => now('Africa/Tripoli')->toDateString(),
+            'transferred_amount' => intdiv((int) $event->template->price_minor, 1000),
+            'bank_account_id' => null,
+        ];
     }
 }

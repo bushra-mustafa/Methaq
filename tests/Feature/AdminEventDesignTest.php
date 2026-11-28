@@ -193,7 +193,7 @@ final class AdminEventDesignTest extends TestCase
     private function publishedEvent(array $locked = []): Event
     {
         $event = $this->paidDraft($locked);
-        $this->actingAs($event->user)->post("/app/events/{$event->getKey()}/publish", $this->render(1))->assertSessionHasNoErrors();
+        $this->actingAs($event->user)->post("/app/events/{$event->getKey()}/publish", $this->render(1) + ['details_confirmed' => true])->assertSessionHasNoErrors();
         auth()->logout();
 
         return $event->fresh(['user', 'design']);

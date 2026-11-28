@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Events;
 
+use App\Domains\Events\Actions\ChangeEventDateAsAdministratorAction;
 use App\Domains\Events\Actions\ReinstateEventAction;
 use App\Domains\Events\Actions\SuspendEventAction;
 use App\Domains\Events\Enums\EventStatus;
@@ -12,8 +13,10 @@ use App\Domains\Events\Services\InvitationAddress;
 use App\Domains\Users\Models\User;
 use App\Filament\Resources\Events\Pages\ManageEvents;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -133,6 +136,7 @@ final class EventResource extends Resource
                     ->authorize('administerDesign')
                     ->url(fn (Event $record): string => route('app.studio.events.show', $record))
                     ->openUrlInNewTab(),
+                self::changeDateAction(),
                 self::suspendAction(),
                 self::reinstateAction(),
             ]);
@@ -151,6 +155,36 @@ final class EventResource extends Resource
             EventStatus::Published->value => 'منشورة',
             EventStatus::Expired->value => 'منتهية',
         ];
+    }
+
+    private static function changeDateAction(): Action
+    {
+        return Action::make('changeDate')
+            ->label('تغيير التاريخ')
+            ->icon(Heroicon::OutlinedCalendarDays)
+            ->color('warning')
+            ->authorize('administerDesign')
+            ->visible(fn (Event $record): bool => $record->status !== EventStatus::Expired)
+            ->modalHeading('تغيير موعد المناسبة')
+            ->modalDescription('يُحسب انتهاء الرابط من جديد، ويُحدَّث التاريخ على البطاقة والظرف. اكتب السبب ليُسجَّل في سجل التدقيق.')
+            ->schema([
+                DateTimePicker::make('event_date')->label('موعد المناسبة (بتوقيت ليبيا)')->timezone('Africa/Tripoli')->seconds(false)->required()->after('now'),
+                Textarea::make('reason')->label('السبب')->required()->maxLength(500),
+            ])
+            ->action(function (Event $record, array $data): void {
+                $needsRefresh = app(ChangeEventDateAsAdministratorAction::class)->execute(
+                    self::actor(),
+                    $record,
+                    CarbonImmutable::parse((string) $data['event_date'], 'Africa/Tripoli'),
+                    (string) $data['reason'],
+                );
+
+                Notification::make()
+                    ->success()
+                    ->title('حُدِّث موعد المناسبة')
+                    ->body($needsRefresh ? 'الدعوة منشورة: حدّثها من استوديو التصميم لتظهر للضيوف بالموعد الجديد.' : null)
+                    ->send();
+            });
     }
 
     private static function suspendAction(): Action

@@ -26,6 +26,7 @@ enum AuditAction: string
     case EventPublished = 'event.published';
     case EventDraftViewed = 'event.draft_viewed';
     case EventDesignEditedByAdmin = 'event.design_admin_edited';
+    case EventDateChangedByAdmin = 'event.date_changed_by_admin';
     case EventInvitationRefreshed = 'event.invitation_refreshed';
     case PaymentReviewHoursUpdated = 'payment.review_hours_updated';
     case PaymentApproved = 'payment.approved';

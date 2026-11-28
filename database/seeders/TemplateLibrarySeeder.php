@@ -358,7 +358,7 @@ final class TemplateLibrarySeeder extends Seeder
             [
                 'slug' => TemplatePreset::QiranSand->value,
                 'name' => 'عقد قران رملي',
-                'category' => EventCategory::Wedding,
+                'category' => EventCategory::MarriageContract,
                 'thumbnail_path' => 'editor/previews/templates/qiran-sand.png',
                 'preset' => TemplatePreset::QiranSand,
                 'assets' => ['qiran-sand-frame', 'qiran-calendar-icon', 'qiran-pin-icon', 'qiran-clock-icon', 'font-amiri', 'font-aref-ruqaa', 'font-noto-arabic', 'font-amiri-quran'],

@@ -13,6 +13,7 @@ use App\Domains\Payments\Models\Order;
 use App\Domains\Payments\Services\FreeOffers;
 use App\Domains\Payments\Services\LydAmount;
 use App\Domains\Payments\Services\ManualPaymentEligibility;
+use App\Domains\Payments\Services\TransferReference;
 
 /**
  * What the owner sees about paying for one event. Never exposes the receipt path,
@@ -27,6 +28,10 @@ final readonly class EventPaymentData
      * @param  list<string>  $includedFeatures
      * @param  list<string>  $lockedFeatures
      * @param  array{amountLabel: string, status: string, submittedAt: string, reviewedAt: string|null}|null  $latestOrder
+     * @param  string  $transferReference  the reference the owner states with her transfer, for example MQ-000016
+     * @param  int  $reviewWindowHours  how long a receipt may wait before an administrator is reminded
+     * @param  string|null  $contactPhone  the team's phone or WhatsApp link, or null when none is configured
+     * @param  bool  $rsvpEnabled  whether the invitation includes guest replies
      */
     public function __construct(
         public string $state,
@@ -40,9 +45,13 @@ final readonly class EventPaymentData
         public ?string $rejectionMessage = null,
         public ?array $freeOffer = null,
         public bool $paidByOffer = false,
+        public string $transferReference = '',
+        public int $reviewWindowHours = 24,
+        public ?string $contactPhone = null,
+        public bool $rsvpEnabled = false,
     ) {}
 
-    public static function fromEvent(Event $event, ManualPaymentEligibility $eligibility, ?FreeOffers $offers = null): self
+    public static function fromEvent(Event $event, ManualPaymentEligibility $eligibility, ?FreeOffers $offers = null, int $reviewWindowHours = 24, ?string $contactPhone = null): self
     {
         $openOrder = $eligibility->openOrder($event);
         $latestOrder = Order::query()->where('event_id', $event->getKey())->latest('id')->first();
@@ -77,6 +86,10 @@ final readonly class EventPaymentData
             rejectionMessage: $state === 'rejected' ? self::rejectionMessage($latestOrder) : null,
             freeOffer: $eligibility->stateBlocker($event, $openOrder) === null ? $offers?->forEvent($event) : null,
             paidByOffer: $state === 'paid' && $latestOrder?->gateway === PaymentGateway::FreeOffer,
+            transferReference: TransferReference::forEvent($event),
+            reviewWindowHours: $reviewWindowHours,
+            contactPhone: $contactPhone,
+            rsvpEnabled: in_array(TemplateFeature::Rsvp, $included, true),
         );
     }
 
@@ -95,6 +108,10 @@ final readonly class EventPaymentData
             'rejectionMessage' => $this->rejectionMessage,
             'freeOffer' => $this->freeOffer,
             'paidByOffer' => $this->paidByOffer,
+            'transferReference' => $this->transferReference,
+            'reviewWindowHours' => $this->reviewWindowHours,
+            'contactPhone' => $this->contactPhone,
+            'rsvpEnabled' => $this->rsvpEnabled,
         ];
     }
 

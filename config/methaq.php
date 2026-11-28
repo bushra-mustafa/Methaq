@@ -69,6 +69,11 @@ return [
 
     'force_https' => (bool) env('METHAQ_FORCE_HTTPS', env('APP_ENV') === 'production'),
 
+    /* Adds a Server-Timing header (app and database time) to web responses. For temporary measurements only; keep it off in normal operation. */
+    'server_timing' => [
+        'enabled' => (bool) env('METHAQ_SERVER_TIMING', false),
+    ],
+
     /*
      * Manual bank transfer (first release). Prices are stored in LYD minor units
      * (1 LYD = 1000 dirhams). The receiving account is shown to the customer on the
@@ -78,6 +83,8 @@ return [
         'currency' => 'LYD',
         /* Price of starting a design from a blank card, in LYD minor units (50000 = 50 د.ل). An administrator can change it; 0 closes the blank card. */
         'blank_card_price_minor' => (int) env('METHAQ_BLANK_CARD_PRICE_MINOR', 50_000),
+        /* Administrator address that receives a reminder for each receipt waiting past the review window. Unset means no reminders are sent. */
+        'review_alert_email' => env('METHAQ_REVIEW_ALERT_EMAIL'),
         'bank_transfer' => [
             'bank_name' => env('METHAQ_BANK_NAME'),
             'account_name' => env('METHAQ_BANK_ACCOUNT_NAME'),

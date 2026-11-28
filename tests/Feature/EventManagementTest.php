@@ -67,7 +67,7 @@ final class EventManagementTest extends TestCase
             'category' => EventCategory::Graduation->value,
             'template_id' => $template->getKey(),
             'event_date' => '2027-03-26T12:00',
-            'timezone' => 'Europe/London',
+            'timezone' => 'Africa/Tripoli',
         ]);
 
         $event = Event::query()->with('design')->sole();
@@ -77,10 +77,10 @@ final class EventManagementTest extends TestCase
         $this->assertSame(EventStatus::Draft, $event->status);
         $this->assertFalse($event->is_paid);
         $this->assertNull($event->paid_at);
-        $this->assertSame('2027-03-26 12:00', $event->event_date->setTimezone('Europe/London')->format('Y-m-d H:i'));
-        // 12:00 London = 14:00 Tripoli on 26/3; open through 28/3, closes 29/3 00:00 Tripoli.
+        $this->assertSame('2027-03-26 12:00', $event->event_date->setTimezone('Africa/Tripoli')->format('Y-m-d H:i'));
+        // Open through 28/3, closes 29/3 00:00 Tripoli.
         $this->assertSame('2027-03-29 00:00', $event->expires_at->setTimezone('Africa/Tripoli')->format('Y-m-d H:i'));
-        $this->assertMatchesRegularExpression('/^[a-z0-9]+(?:-[a-z0-9]+)*-2027$/', $event->subdomain);
+        $this->assertMatchesRegularExpression('/^[a-z0-9]+(?:-[a-z0-9]+)*-2027-[a-z0-9]{4}$/', $event->subdomain);
         $this->assertSame($template->default_design_json, $event->design->design_json);
         $this->assertSame($template->default_scene_json, $event->design->scene_json);
         $this->assertSame($template->default_palette_json, $event->design->palette_json);
@@ -139,8 +139,8 @@ final class EventManagementTest extends TestCase
         $this->actingAs($user)->post('/app/events', $payload)->assertRedirect();
 
         $slugs = Event::query()->orderBy('id')->pluck('subdomain')->all();
-        $this->assertSame('wedding-night-2027', $slugs[0]);
-        $this->assertMatchesRegularExpression('/^wedding-night-2027-[a-z0-9]{6}$/', $slugs[1]);
+        $this->assertMatchesRegularExpression('/^wedding-night-2027-[a-z0-9]{4}$/', $slugs[0]);
+        $this->assertMatchesRegularExpression('/^wedding-night-2027-[a-z0-9]{4}$/', $slugs[1]);
         $this->assertNotSame($slugs[0], $slugs[1]);
     }
 
@@ -165,7 +165,19 @@ final class EventManagementTest extends TestCase
         $this->assertDatabaseCount('event_designs', 0);
     }
 
-    public function test_past_date_and_inactive_template_are_rejected(): void
+    public function test_past_event_date_is_rejected(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/app/events', $this->validPayload([
+            'event_date' => '2020-01-01T10:00',
+        ]))->assertSessionHasErrors('event_date');
+
+        $this->assertDatabaseCount('events', 0);
+    }
+
+    /** The template check runs in CreateEventAction under a lock, so it reports on its own when the date is valid. */
+    public function test_inactive_template_is_rejected(): void
     {
         $this->seed(TemplateLibrarySeeder::class);
         Template::query()->update(['price_minor' => 25_000]);
@@ -175,8 +187,7 @@ final class EventManagementTest extends TestCase
 
         $this->actingAs($user)->post('/app/events', $this->validPayload([
             'template_id' => $template->getKey(),
-            'event_date' => '2020-01-01T10:00',
-        ]))->assertSessionHasErrors(['template_id', 'event_date']);
+        ]))->assertSessionHasErrors('template_id');
 
         $this->assertDatabaseCount('events', 0);
     }

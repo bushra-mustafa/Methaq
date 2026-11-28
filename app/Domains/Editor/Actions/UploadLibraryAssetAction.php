@@ -60,7 +60,7 @@ final class UploadLibraryAssetAction
             throw ValidationException::withMessages(['type' => 'اختاري إطاراً أو زخرفة أو أيقونة أو خلفية أو خطاً.']);
         }
         if ($name === '' || mb_strlen($name) > 120) {
-            throw ValidationException::withMessages(['name' => 'اكتبي اسماً للعنصر لا يتجاوز 120 حرفاً.']);
+            throw ValidationException::withMessages(['name' => 'اكتبي اسماً للعنصر لا يتجاوز 120 حرف.']);
         }
         if ($source === '' || mb_strlen($source) > 300) {
             throw ValidationException::withMessages(['source' => 'اذكري مصدر العنصر أو ترخيصه (حتى 300 حرف).']);

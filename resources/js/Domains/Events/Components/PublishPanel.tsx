@@ -13,10 +13,12 @@ interface PublishPanelProps {
     /** Latest revision the server has saved; the server rejects a stale one. */
     revision: number;
     saved: boolean;
+    /** The owner has ticked the review checkbox; the server refuses publishing without it. */
+    detailsConfirmed?: boolean;
 }
 
 /** Publishing: the browser sends the rendered card, the server re-checks everything. */
-export function PublishPanel({ eventId, publish, cardUrl, revision, saved }: PublishPanelProps) {
+export function PublishPanel({ eventId, publish, cardUrl, revision, saved, detailsConfirmed = false }: PublishPanelProps) {
     const { errors } = usePage<SharedPageProps>().props;
     const [confirming, setConfirming] = useState(false);
     const [sending, setSending] = useState(false);
@@ -32,7 +34,7 @@ export function PublishPanel({ eventId, publish, cardUrl, revision, saved }: Pub
         try {
             router.post(
                 `/app/events/${eventId}/publish`,
-                { render: pngFileFromDataUrl(cardUrl), expectedRevision: revision },
+                { render: pngFileFromDataUrl(cardUrl), expectedRevision: revision, details_confirmed: detailsConfirmed },
                 { forceFormData: true, preserveScroll: true, onFinish: () => { setSending(false); setConfirming(false); } },
             );
         } catch {

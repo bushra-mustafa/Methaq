@@ -10,6 +10,7 @@ use App\Domains\Events\Enums\EventPresentationState;
 use App\Domains\Events\Enums\EventStatus;
 use App\Domains\Events\Models\Event;
 use App\Domains\Events\Services\InvitationAddress;
+use App\Domains\Events\Services\InvitationScheduleLabels;
 
 final readonly class EventData
 {
@@ -32,12 +33,15 @@ final readonly class EventData
         public int $designRevision,
         public string $invitationUrl,
         public bool $designLocked,
+        public string $eventDateLabel,
+        public string $expiryLabel,
     ) {}
 
     public static function fromModel(Event $event): self
     {
         $template = $event->template;
         $design = $event->design;
+        $schedule = new InvitationScheduleLabels;
 
         return new self(
             id: (string) $event->getKey(),
@@ -62,6 +66,8 @@ final readonly class EventData
             designRevision: $design?->revision ?? 1,
             invitationUrl: InvitationAddress::url($event->subdomain),
             designLocked: $event->isDesignLockedForOwner(),
+            eventDateLabel: $schedule->eventDate($event),
+            expiryLabel: $schedule->expiry($event),
         );
     }
 
@@ -84,6 +90,8 @@ final readonly class EventData
             'designRevision' => $this->designRevision,
             'invitationUrl' => $this->invitationUrl,
             'designLocked' => $this->designLocked,
+            'event_date_label' => $this->eventDateLabel,
+            'expiry_label' => $this->expiryLabel,
         ];
     }
 

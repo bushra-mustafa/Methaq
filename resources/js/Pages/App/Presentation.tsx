@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { LoadingState } from '../../Components/Loading/Spinner';
+import { PublishReview } from './Events/PublishReview';
 import { EventJourney } from '../../Domains/Events/Components/EventJourney';
 import { PublishPanel } from '../../Domains/Events/Components/PublishPanel';
 import { RefreshPublishedPanel } from '../../Domains/Events/Components/RefreshPublishedPanel';
@@ -12,6 +13,7 @@ import { useHistory } from '../../Domains/Editor/Hooks/useHistory';
 import { usePresentationCard } from '../../Domains/Editor/Hooks/usePresentationCard';
 import { parseDesignDocument } from '../../Domains/Editor/Services/DesignDocumentSerializer';
 import type { DesignDocument } from '../../Types/DesignDocument';
+import type { Layer } from '../../Types/Layer';
 import type { EditorAsset } from '../../Types/Editor';
 import type { EventDTO } from '../../Types/EventDTO';
 import type { PublishedRefreshStateDTO, PublishStateDTO, StudioOwnerDTO } from '../../Types/PublishDTO';
@@ -19,21 +21,23 @@ import '../../../css/editor.css';
 import '../../../css/presentation.css';
 
 /** The owner's step carries `publish`; the administrator's event studio carries `mode`, `owner` and `refresh`. */
-interface Props { event: EventDTO; document: unknown; revision: number; assets: EditorAsset[]; publish?: PublishStateDTO; mode?: 'event-studio'; owner?: StudioOwnerDTO; refresh?: PublishedRefreshStateDTO }
+interface Props { event: EventDTO; document: unknown; revision: number; assets: EditorAsset[]; publish?: PublishStateDTO; preparedCopyStale?: boolean; mode?: 'event-studio'; owner?: StudioOwnerDTO; refresh?: PublishedRefreshStateDTO }
 
-function PresentationWorkspace({ event, document, revision, assets, publish, mode, owner, refresh }: Omit<Props, 'document'> & { document: DesignDocument }) {
+function PresentationWorkspace({ event, document, revision, assets, publish, preparedCopyStale = false, mode, owner, refresh }: Omit<Props, 'document'> & { document: DesignDocument }) {
     const studio = mode === 'event-studio';
     const base = studio ? `/app/studio/events/${event.id}` : `/app/events/${event.id}`;
     const history = useHistory(document);
     const autosave = useAutosave(`${base}/design`, history.value, revision);
     const card = usePresentationCard(history.value, assets);
     const [fullPreview, setFullPreview] = useState(false);
+    const [detailsConfirmed, setDetailsConfirmed] = useState(false);
     const sceneKey = JSON.stringify({ scene: history.value.scene, palette: history.value.palette });
     const useServerVersion = (): void => {
         const snapshot = autosave.takeServerVersion();
         if (snapshot) history.reset(snapshot.document);
     };
     const canPreview = card.ready && !card.error && card.cardUrl !== null;
+    const reviewTexts = history.value.canvas.layers.flatMap((layer: Layer) => layer.type === 'text' && layer.visible && layer.content.trim() !== '' ? [{ id: layer.id, content: layer.content }] : []);
     return <main className="presentation-page" dir="rtl">
         <Head title={`الظرف والفتح · ${event.title}`} />
         <header className="presentation-topbar">
@@ -55,7 +59,9 @@ function PresentationWorkspace({ event, document, revision, assets, publish, mod
                 </aside>
             </div>
             {studio && refresh && <RefreshPublishedPanel eventId={event.id} refresh={refresh} cardUrl={card.cardUrl} revision={autosave.revision} saved={autosave.status === 'saved' && !autosave.hasUnsavedChanges} />}
-            {!studio && publish && <PublishPanel eventId={event.id} publish={publish} cardUrl={card.cardUrl} revision={autosave.revision} saved={autosave.status === 'saved' && !autosave.hasUnsavedChanges} />}
+            {!studio && publish && publish.state === 'ready' && <PublishReview title={event.title} eventDateLabel={event.event_date_label} expiryLabel={event.expiry_label} textLayers={reviewTexts} confirmed={detailsConfirmed} onConfirmedChange={setDetailsConfirmed} />}
+            {!studio && publish && preparedCopyStale && <p className="presentation-publish-notice" role="note">تغيّر التصميم بعد تجهيز نسخة واتساب. النشر من الموقع يستخدم النسخة الحالية، وتُجهَّز النسخة من جديد عند الحاجة.</p>}
+            {!studio && publish && <fieldset disabled={publish.state === 'ready' && !detailsConfirmed} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}><PublishPanel eventId={event.id} publish={publish} cardUrl={card.cardUrl} revision={autosave.revision} saved={autosave.status === 'saved' && !autosave.hasUnsavedChanges} detailsConfirmed={detailsConfirmed} /></fieldset>}
             <div className={`presentation-save-status is-${autosave.status}`} aria-live="polite">
                 <strong>{autosave.message}</strong>
                 {autosave.hasUnsavedChanges && <p>انتظري اكتمال الحفظ قبل الرجوع إلى محرر البطاقة.</p>}

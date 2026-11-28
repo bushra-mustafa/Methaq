@@ -33,6 +33,8 @@ final class ShowEventController extends Controller
             'rsvpSummary' => $rsvps->summary($event),
             'visits' => $visits->forEvent((int) $event->getKey()),
             'teamEdit' => $getTeamEdit->execute($owner, $event),
+            'canEditDetails' => $owner->can('updateDetails', $event),
+            'canDelete' => $owner->can('delete', $event),
         ]);
     }
 }

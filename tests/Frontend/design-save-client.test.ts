@@ -90,3 +90,27 @@ test('the CSRF token from the cookie is sent with every save', async () => {
 
     assert.equal(sent, 'tok=');
 });
+
+test('a save that never answers is aborted and reports a retryable timeout', async () => {
+    (globalThis as { document?: unknown }).document = { cookie: '' };
+    globalThis.fetch = ((_url: unknown, init?: RequestInit) => new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+    })) as typeof fetch;
+
+    await assert.rejects(
+        saveDesign('/save', { document: documentFixture as never, expectedRevision: 3 }, new AbortController().signal, 10),
+        (error: unknown) => error instanceof DesignSaveError && error.status === null && error.message === 'تأخر الحفظ. حاول مرة أخرى.',
+    );
+});
+
+test('the caller cancelling a slow save still aborts it without a timeout message', async () => {
+    (globalThis as { document?: unknown }).document = { cookie: '' };
+    globalThis.fetch = ((_url: unknown, init?: RequestInit) => new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+    })) as typeof fetch;
+    const caller = new AbortController();
+    const pending = saveDesign('/save', { document: documentFixture as never, expectedRevision: 3 }, caller.signal, 60_000);
+    caller.abort();
+
+    await assert.rejects(pending, (error: unknown) => error instanceof DOMException && error.name === 'AbortError');
+});

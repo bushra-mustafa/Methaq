@@ -17,11 +17,14 @@ final class GetInvitationProgressAction
 {
     public function __construct(private readonly GetEventPublishStateAction $publish, private readonly PaymentReviewSettings $review) {}
 
-    /** @return array{state:string,title:string,detail:string,step:int,actionLabel:string,actionUrl:string,reviewDueAt:?string} */
+    /** @return array{state:string,title:string,detail:string,step:int,actionLabel:string,actionUrl:string,reviewDueAt:?string,prepared_copy_stale:bool} */
     public function execute(User $owner, Event $event, EventPaymentData $payment): array
     {
         Gate::forUser($owner)->authorize('view', $event);
         $event->loadMissing('design');
+        $preparedCopyStale = $event->design !== null
+            && $event->design->prepared_render_path !== null
+            && $event->design->prepared_revision !== $event->design->revision;
         $paymentUrl = route('app.events.payment', $event);
         $presentationUrl = route('app.events.presentation', $event);
         $state = 'draft';
@@ -91,6 +94,6 @@ final class GetInvitationProgressAction
             }
         }
 
-        return ['state' => $state, 'title' => $title, 'detail' => $detail, 'step' => $step, 'actionLabel' => $label, 'actionUrl' => $url, 'reviewDueAt' => $due];
+        return ['state' => $state, 'title' => $title, 'detail' => $detail, 'step' => $step, 'actionLabel' => $label, 'actionUrl' => $url, 'reviewDueAt' => $due, 'prepared_copy_stale' => $preparedCopyStale];
     }
 }

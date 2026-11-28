@@ -21,3 +21,6 @@ Schedule::command('methaq:expire-invitations')
 
 // Durable inbox/outbox recovery also covers queue outages during requests.
 Schedule::command('methaq:dispatch-whatsapp')->everyMinute()->withoutOverlapping();
+
+// Reminds the administrator once per receipt that waits past the review window (METHAQ_REVIEW_ALERT_EMAIL).
+Schedule::command('methaq:alert-overdue-receipts')->hourly()->withoutOverlapping();

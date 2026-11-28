@@ -145,6 +145,15 @@ mv -Tf current.rollback current
 
 يستخدم المشروع حالياً queue وcache وsession بقاعدة البيانات افتراضياً. إن فعّلتِ Queue worker أو scheduler في cPanel، أضيفيهما كـCron/خدمة حسب ما تسمح به الاستضافة وراجعيهما بعد كل نشر؛ Workflow لا يفترض وجود Supervisor أو صلاحيات root.
 
+## الترحيلات والأصول والأداء
+
+- ترحيلات هذه الموجة: حذف ناعم للمناسبات (`deleted_at`)، تصحيح فئة قالب «عقد قران رملي»، وحقول التحويل في الطلبات (`transfer_reference`، `transfer_date`، `transferred_amount_minor`، `bank_account_id`، `review_alerted_at`). تُنفَّذ قبل تفعيل الإصدار. لتنبيه الإيصالات المتأخرة يُضبط `METHAQ_REVIEW_ALERT_EMAIL` ويعمل الجدول كل ساعة عبر `schedule:run`.
+- الـWorkflow لا يشغّل الترحيلات. قبل تفعيل إصدار يحمل migration نفّذي `php artisan migrate --force` على قاعدة الإنتاج، ولأن الترحيل يسبق التفعيل اجعلي التغيير متوافقاً مع الإصدار السابق أثناء الانتقال.
+- بعد النشر يعيد Workflow تشغيل عمال الطابور (`php artisan queue:restart`) في مجلد `current`. لا يشغّل Workflow العامل نفسه؛ يبقى الـscheduler والـworker من cron أو خدمة الاستضافة.
+- `ASSET_URL` يخدم ملفات `/build` و`/brand` من أصل آخر (CDN أو نطاق ثابت). يُضبط في `shared/.env` ثم يُعاد تشغيل `php artisan config:cache`. ذلك الأصل يحتاج ترويسة `Access-Control-Allow-Origin`؛ يرسلها `public/.htaccess` لهذين المسارين، وإن كان الأصل CDN فاضبطيها هناك.
+- HTTP/2 يُفعَّل من لوحة الاستضافة أو من Cloudflare، وليس في `.htaccess`.
+- `METHAQ_SERVER_TIMING=true` يضيف ترويسة `Server-Timing` (زمن التطبيق وزمن قاعدة البيانات) للقياس المؤقت فقط. بعد القياس تُعاد القيمة إلى `false` ثم يُشغَّل `php artisan config:cache`.
+
 ## قائمة ما قبل الإطلاق (HTTPS والأمان والسيو والقياس)
 
 كل بند هنا إعداد على السيرفر أو الاستضافة؛ الكود جاهز له ولا يغيّر شيئاً من الإنتاج وحده.

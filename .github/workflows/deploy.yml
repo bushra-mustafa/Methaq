@@ -226,6 +226,22 @@ jobs:
           mv -Tf "$DEPLOY_PATH/current.next" "$DEPLOY_PATH/current"
           REMOTE_SCRIPT
 
+      - name: Restart queue workers on the new release
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          SSH_OPTIONS=(-i "$HOME/.ssh/methaq_deploy_key" -p "$DEPLOY_PORT" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes)
+          DEPLOY_TARGET="$DEPLOY_USER@$DEPLOY_HOST"
+          ssh "${SSH_OPTIONS[@]}" "$DEPLOY_TARGET" "DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE_SCRIPT'
+          set -euo pipefail
+
+          cd "$DEPLOY_PATH/current"
+          php artisan queue:restart
+          REMOTE_SCRIPT
+
       - name: Check production health
         env:
           DEPLOY_HEALTHCHECK_URL: ${{ vars.DEPLOY_HEALTHCHECK_URL || 'https://methq.ly/up' }}

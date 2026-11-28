@@ -20,7 +20,8 @@ use Throwable;
 
 /**
  * An administrator adds a music track to the library. The file type is read from its content, never from its name;
- * the track is stored under a random name, and the administrator must state the source and confirm the right to use it.
+ * the track is stored under a random name, and the administrator must state the licence source, a licence document
+ * reference or URL, and confirm the right to use it.
  */
 final class UploadAudioAssetAction
 {
@@ -39,17 +40,21 @@ final class UploadAudioAssetAction
 
     public function __construct(private readonly AuditLogger $auditLogger) {}
 
-    public function execute(User $admin, string $name, UploadedFile $file, string $source, bool $rightsConfirmed): TemplateAsset
+    public function execute(User $admin, string $name, UploadedFile $file, string $licenseSource, string $licenseReference, bool $rightsConfirmed): TemplateAsset
     {
         Gate::forUser($admin)->authorize('create', TemplateAsset::class);
 
         $name = trim($name);
-        $source = trim($source);
+        $licenseSource = trim($licenseSource);
+        $licenseReference = trim($licenseReference);
         if ($name === '' || mb_strlen($name) > 120) {
-            throw ValidationException::withMessages(['name' => 'اكتبي اسماً للصوتية لا يتجاوز 120 حرفاً.']);
+            throw ValidationException::withMessages(['name' => 'يُرجى كتابة اسم للصوتية لا يتجاوز 120 حرف.']);
         }
-        if ($source === '' || mb_strlen($source) > 300) {
-            throw ValidationException::withMessages(['source' => 'اذكري مصدر الصوتية أو ترخيصها (حتى 300 حرف).']);
+        if ($licenseSource === '' || mb_strlen($licenseSource) > 255) {
+            throw ValidationException::withMessages(['license_source' => 'يُرجى كتابة مصدر الترخيص (حتى 255 حرف).']);
+        }
+        if ($licenseReference === '' || mb_strlen($licenseReference) > 500) {
+            throw ValidationException::withMessages(['license_reference' => 'يُرجى كتابة مرجع وثيقة الترخيص أو رابطها (حتى 500 حرف).']);
         }
         if (! $rightsConfirmed) {
             throw ValidationException::withMessages(['rights' => 'أكّدي أن لديك حق استخدام هذه الصوتية داخل دعوات العملاء.']);
@@ -74,7 +79,7 @@ final class UploadAudioAssetAction
                 throw ValidationException::withMessages(['file' => 'تعذّر حفظ الملف. حاولي مرة أخرى.']);
             }
 
-            return DB::transaction(function () use ($admin, $name, $source, $originalPath, $publicPath, $mime, $bytes): TemplateAsset {
+            return DB::transaction(function () use ($admin, $name, $licenseSource, $licenseReference, $originalPath, $publicPath, $mime, $bytes): TemplateAsset {
                 $asset = new TemplateAsset;
                 $asset->forceFill([
                     'slug' => 'audio-'.Str::lower(Str::random(10)),
@@ -85,7 +90,13 @@ final class UploadAudioAssetAction
                     'mime_type' => $mime,
                     'capabilities' => [],
                     'metadata' => ['sizeBytes' => $bytes],
-                    'license_metadata' => ['source' => $source, 'rightsConfirmed' => true, 'uploadedBy' => $admin->getKey()],
+                    'license_metadata' => [
+                        'source' => $licenseSource,
+                        'licenseSource' => $licenseSource,
+                        'licenseReference' => $licenseReference,
+                        'rightsConfirmed' => true,
+                        'uploadedBy' => $admin->getKey(),
+                    ],
                     'asset_version' => 1,
                     'is_active' => true,
                 ])->save();
@@ -95,7 +106,7 @@ final class UploadAudioAssetAction
                     action: AuditAction::TemplateAssetUploaded,
                     subjectType: AuditSubjectType::TemplateAsset,
                     subjectId: (int) $asset->getKey(),
-                    reason: $source,
+                    reason: $licenseSource,
                     metadata: ['name' => $name, 'mime' => $mime, 'sizeBytes' => $bytes],
                 );
 

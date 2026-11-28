@@ -33,7 +33,7 @@ final class SaveFreeOfferAction
         $templateId = ($data['template_id'] ?? null) === null || $data['template_id'] === '' ? null : (int) $data['template_id'];
 
         if ($title === '' || mb_strlen($title) > 120) {
-            throw ValidationException::withMessages(['title' => 'اكتبي عنواناً للعرض (حتى 120 حرفاً).']);
+            throw ValidationException::withMessages(['title' => 'اكتبي عنواناً للعرض (حتى 120 حرف).']);
         }
         if (mb_strlen($description) > 300) {
             throw ValidationException::withMessages(['description' => 'الوصف يجب ألا يتجاوز 300 حرف.']);

@@ -33,7 +33,7 @@ final class OpenSupportThreadRequest extends FormRequest
             'topic.required' => 'اختاري نوع الرسالة.',
             'topic.enum' => 'اختاري نوع الرسالة من القائمة.',
             'subject.required' => 'اكتبي عنواناً قصيراً للرسالة.',
-            'subject.max' => 'العنوان يجب ألا يتجاوز 120 حرفاً.',
+            'subject.max' => 'العنوان يجب ألا يتجاوز 120 حرف.',
             'body.required' => 'اكتبي رسالتك.',
             'body.max' => 'الرسالة يجب ألا تتجاوز 3000 حرف.',
         ];

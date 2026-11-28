@@ -10,7 +10,9 @@ use App\Domains\Events\Models\Event;
 use App\Domains\Payments\Enums\OrderStatus;
 use App\Domains\Payments\Enums\PaymentGateway;
 use App\Domains\Payments\Models\Order;
+use App\Domains\Payments\Services\LydAmount;
 use App\Domains\Payments\Services\ManualPaymentEligibility;
+use App\Domains\Payments\Services\TransferReference;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -64,7 +66,7 @@ final class ManualPaymentTest extends TestCase
         $event = $this->draftEvent(priceMinor: 25_000, locked: [TemplateFeature::Music]);
 
         $this->actingAs($event->user)
-            ->post("/app/events/{$event->getKey()}/payment", ['receipt' => UploadedFile::fake()->image('receipt.jpg', 600, 900)])
+            ->post("/app/events/{$event->getKey()}/payment", $this->receiptPayload($event, UploadedFile::fake()->image('receipt.jpg', 600, 900)))
             ->assertRedirect("/app/events/{$event->getKey()}/payment")
             ->assertSessionHas('status', 'receipt-submitted');
 
@@ -78,6 +80,9 @@ final class ManualPaymentTest extends TestCase
         $this->assertStringStartsWith("payments/receipts/{$event->getKey()}/", $order->receipt_path);
         $this->assertStringEndsWith('.jpg', $order->receipt_path);
         $this->assertSame(64, strlen($order->receipt_sha256));
+        $this->assertSame(TransferReference::forEvent($event), $order->transfer_reference);
+        $this->assertSame(25_000, (int) $order->transferred_amount_minor);
+        $this->assertNotNull($order->transfer_date);
         Storage::disk('local')->assertExists($order->receipt_path);
         $this->assertFalse($event->refresh()->is_paid);
 
@@ -116,7 +121,7 @@ final class ManualPaymentTest extends TestCase
         $event = $this->draftEvent(priceMinor: 25_000);
 
         $this->actingAs(User::factory()->create())
-            ->post("/app/events/{$event->getKey()}/payment", ['receipt' => UploadedFile::fake()->image('receipt.png')])
+            ->post("/app/events/{$event->getKey()}/payment", $this->receiptPayload($event, UploadedFile::fake()->image('receipt.png')))
             ->assertForbidden();
 
         $this->actingAs($event->user)
@@ -134,9 +139,9 @@ final class ManualPaymentTest extends TestCase
 
         $disguised = tempnam(sys_get_temp_dir(), 'receipt');
         file_put_contents($disguised, '<?php echo 1;');
-        $this->post("/app/events/{$event->getKey()}/payment", ['receipt' => new UploadedFile($disguised, 'receipt.jpg', 'image/jpeg', null, true)])
+        $this->post("/app/events/{$event->getKey()}/payment", $this->receiptPayload($event, new UploadedFile($disguised, 'receipt.jpg', 'image/jpeg', null, true)))
             ->assertSessionHasErrors('receipt');
-        $this->post("/app/events/{$event->getKey()}/payment", ['receipt' => UploadedFile::fake()->image('receipt.jpg')->size(5121)])
+        $this->post("/app/events/{$event->getKey()}/payment", $this->receiptPayload($event, UploadedFile::fake()->image('receipt.jpg')->size(5121)))
             ->assertSessionHasErrors('receipt');
         $this->post("/app/events/{$event->getKey()}/payment", [])
             ->assertSessionHasErrors('receipt');
@@ -150,15 +155,15 @@ final class ManualPaymentTest extends TestCase
         $event = $this->draftEvent(priceMinor: 25_000);
         $this->actingAs($event->user);
 
-        $this->post("/app/events/{$event->getKey()}/payment", ['receipt' => UploadedFile::fake()->image('first.jpg')])->assertSessionHasNoErrors();
-        $this->post("/app/events/{$event->getKey()}/payment", ['receipt' => UploadedFile::fake()->image('second.jpg')])->assertSessionHasErrors('receipt');
+        $this->post("/app/events/{$event->getKey()}/payment", $this->receiptPayload($event, UploadedFile::fake()->image('first.jpg')))->assertSessionHasNoErrors();
+        $this->post("/app/events/{$event->getKey()}/payment", $this->receiptPayload($event, UploadedFile::fake()->image('second.jpg')))->assertSessionHasErrors('receipt');
 
         $this->assertDatabaseCount('orders', 1);
         $this->assertCount(1, Storage::disk('local')->allFiles());
 
         Order::query()->sole()->forceFill(['status' => OrderStatus::Failed, 'failure_code' => 'rejected'])->save();
 
-        $this->post("/app/events/{$event->getKey()}/payment", ['receipt' => UploadedFile::fake()->image('third.jpg')])->assertSessionHasNoErrors();
+        $this->post("/app/events/{$event->getKey()}/payment", $this->receiptPayload($event, UploadedFile::fake()->image('third.jpg')))->assertSessionHasNoErrors();
         $this->assertDatabaseCount('orders', 2);
     }
 
@@ -166,19 +171,19 @@ final class ManualPaymentTest extends TestCase
     {
         $free = $this->draftEvent(priceMinor: 0);
         $this->actingAs($free->user)
-            ->post("/app/events/{$free->getKey()}/payment", ['receipt' => UploadedFile::fake()->image('receipt.jpg')])
+            ->post("/app/events/{$free->getKey()}/payment", $this->receiptPayload($free, UploadedFile::fake()->image('receipt.jpg')))
             ->assertSessionHasErrors(['receipt' => 'لم يُحدَّد سعر لهذه المناسبة بعد. تواصلي معنا لإكمال الدفع.']);
 
         $past = $this->draftEvent(priceMinor: 25_000);
         $past->forceFill(['event_date' => now()->subDay(), 'expires_at' => now()->addDay()])->save();
         $this->actingAs($past->user)
-            ->post("/app/events/{$past->getKey()}/payment", ['receipt' => UploadedFile::fake()->image('receipt.jpg')])
+            ->post("/app/events/{$past->getKey()}/payment", $this->receiptPayload($past, UploadedFile::fake()->image('receipt.jpg')))
             ->assertSessionHasErrors('receipt');
 
         config(['methaq.payment.bank_transfer.account_number' => '']);
         $unconfigured = $this->draftEvent(priceMinor: 25_000);
         $this->actingAs($unconfigured->user)
-            ->post("/app/events/{$unconfigured->getKey()}/payment", ['receipt' => UploadedFile::fake()->image('receipt.jpg')])
+            ->post("/app/events/{$unconfigured->getKey()}/payment", $this->receiptPayload($unconfigured, UploadedFile::fake()->image('receipt.jpg')))
             ->assertSessionHasErrors('receipt');
 
         $this->assertDatabaseCount('orders', 0);
@@ -188,7 +193,7 @@ final class ManualPaymentTest extends TestCase
     public function test_receipt_stays_private_and_the_database_requires_it_for_manual_transfers(): void
     {
         $event = $this->draftEvent(priceMinor: 25_000);
-        $this->actingAs($event->user)->post("/app/events/{$event->getKey()}/payment", ['receipt' => UploadedFile::fake()->image('receipt.jpg')]);
+        $this->actingAs($event->user)->post("/app/events/{$event->getKey()}/payment", $this->receiptPayload($event, UploadedFile::fake()->image('receipt.jpg')));
         $path = Order::query()->sole()->receipt_path;
 
         // The private disk is no longer served at all (config/filesystems.php: serve => false).
@@ -205,11 +210,26 @@ final class ManualPaymentTest extends TestCase
         $first = $this->draftEvent(priceMinor: 25_000);
         $second = Event::factory()->create(['user_id' => $first->user_id, 'template_id' => $first->template_id])->load(['user', 'template']);
 
-        $this->actingAs($first->user)->post("/app/events/{$first->getKey()}/payment", ['receipt' => UploadedFile::fake()->image('a.jpg', 600, 900)])->assertSessionHasNoErrors();
-        $this->actingAs($first->user)->post("/app/events/{$second->getKey()}/payment", ['receipt' => UploadedFile::fake()->image('b.jpg', 600, 900)])
+        $this->actingAs($first->user)->post("/app/events/{$first->getKey()}/payment", $this->receiptPayload($first, UploadedFile::fake()->image('a.jpg', 600, 900)))->assertSessionHasNoErrors();
+        $this->actingAs($first->user)->post("/app/events/{$second->getKey()}/payment", $this->receiptPayload($second, UploadedFile::fake()->image('b.jpg', 600, 900)))
             ->assertSessionHasErrors('receipt');
 
         $this->assertSame(1, Order::query()->count());
+    }
+
+    /**
+     * The receipt form as the owner submits it: the reference, date and amount match the event's price.
+     *
+     * @return array<string, mixed>
+     */
+    private function receiptPayload(Event $event, UploadedFile $receipt): array
+    {
+        return [
+            'receipt' => $receipt,
+            'transfer_reference' => TransferReference::forEvent($event),
+            'transfer_date' => now((string) config('methaq.invitation_timezone'))->toDateString(),
+            'transferred_amount' => intdiv((int) $event->template?->price_minor, LydAmount::MINOR_UNITS_PER_DINAR),
+        ];
     }
 
     /** @param list<TemplateFeature> $locked */

@@ -12,11 +12,13 @@ use App\Domains\Payments\Enums\OrderStatus;
 use App\Domains\Payments\Enums\PaymentRejectionReason;
 use App\Domains\Payments\Exceptions\PaymentReviewException;
 use App\Domains\Payments\Models\Order;
+use App\Domains\Payments\Notifications\PaymentReviewedNotification;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
@@ -163,6 +165,55 @@ final class PaymentReviewTest extends TestCase
 
         $response->assertOk();
         $this->assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
+    }
+
+    public function test_approval_notifies_the_owner_once_and_a_repeated_approval_notifies_nobody(): void
+    {
+        Notification::fake();
+        $admin = $this->administrator();
+        $order = $this->pendingOrder();
+
+        app(ApprovePaymentAction::class)->execute($admin, (int) $order->getKey());
+        app(ApprovePaymentAction::class)->execute($admin, (int) $order->getKey());
+
+        Notification::assertSentToTimes($order->user, PaymentReviewedNotification::class, 1);
+        Notification::assertSentTo($order->user, PaymentReviewedNotification::class, fn (PaymentReviewedNotification $notification): bool => $notification->approved && $notification->reason === null);
+    }
+
+    public function test_rejection_notifies_the_owner_once_with_the_reason(): void
+    {
+        Notification::fake();
+        $admin = $this->administrator();
+        $order = $this->pendingOrder();
+
+        app(RejectPaymentAction::class)->execute($admin, (int) $order->getKey(), PaymentRejectionReason::AmountMismatch);
+        app(RejectPaymentAction::class)->execute($admin, (int) $order->getKey(), PaymentRejectionReason::AmountMismatch);
+
+        Notification::assertSentToTimes($order->user, PaymentReviewedNotification::class, 1);
+        Notification::assertSentTo($order->user, PaymentReviewedNotification::class, fn (PaymentReviewedNotification $notification): bool => ! $notification->approved
+            && $notification->reason === PaymentRejectionReason::AmountMismatch->ownerMessage());
+    }
+
+    public function test_a_refused_transition_notifies_nobody(): void
+    {
+        Notification::fake();
+        $admin = $this->administrator();
+        $rejected = $this->pendingOrder(['status' => OrderStatus::Failed, 'failure_code' => 'not_received']);
+        $approved = $this->pendingOrder(['status' => OrderStatus::Completed, 'completed_at' => now(), 'transaction_id' => 'manual-test']);
+
+        try {
+            app(ApprovePaymentAction::class)->execute($admin, (int) $rejected->getKey());
+            $this->fail('A rejected receipt must not be approved.');
+        } catch (PaymentReviewException) {
+        }
+
+        try {
+            app(RejectPaymentAction::class)->execute($admin, (int) $approved->getKey(), PaymentRejectionReason::NotReceived);
+            $this->fail('An approved receipt must not be rejected.');
+        } catch (PaymentReviewException) {
+        }
+
+        Notification::assertNothingSent();
     }
 
     /** @param array<string, mixed> $attributes */

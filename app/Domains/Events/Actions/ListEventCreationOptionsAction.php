@@ -16,7 +16,7 @@ final class ListEventCreationOptionsAction
 {
     public function __construct(private readonly InvitationExpiry $expiry, private readonly PricingSettings $pricing, private readonly FreeOffers $offers) {}
 
-    /** @return array{freeOffer: array{title: string, description: string|null, spotsTotal: int, spotsLeft: int, endsAt: string, templateName: string|null, ctaHref: string}|null, blankCard: array{available: bool, priceLabel: string|null}, templates: list<array{id: string, slug: string, name: string, category: string, thumbnailUrl: string, priceLabel: string}>, categories: list<array{value: string, label: string}>, timezones: list<array{value: string, label: string}>, selectedTemplateSlug: string|null, graceDays: int} */
+    /** @return array{freeOffer: array{title: string, description: string|null, spotsTotal: int, spotsLeft: int, endsAt: string, templateName: string|null, ctaHref: string}|null, blankCard: array{available: bool, priceLabel: string|null}, templates: list<array{id: string, slug: string, name: string, category: string, thumbnailUrl: string, priceLabel: string}>, categories: list<array{value: string, label: string}>, timezone: string, selectedTemplateSlug: string|null, graceDays: int} */
     public function execute(?string $selectedTemplateSlug): array
     {
         $selectedTemplateId = null;
@@ -56,13 +56,7 @@ final class ListEventCreationOptionsAction
         return [
             'templates' => $templates,
             'categories' => EventCategory::options(),
-            'timezones' => [
-                ['value' => 'Africa/Tripoli', 'label' => 'طرابلس'],
-                ['value' => 'Africa/Cairo', 'label' => 'القاهرة'],
-                ['value' => 'Asia/Riyadh', 'label' => 'الرياض'],
-                ['value' => 'Asia/Dubai', 'label' => 'دبي'],
-                ['value' => 'Europe/London', 'label' => 'لندن'],
-            ],
+            'timezone' => (string) config('methaq.invitation_timezone'),
             'blankCard' => ['available' => $this->pricing->blankCardPriceMinor() > 0, 'priceLabel' => $this->pricing->blankCardPriceMinor() > 0 ? LydAmount::format($this->pricing->blankCardPriceMinor()) : null],
             'freeOffer' => $this->offers->forHome(),
             'selectedTemplateSlug' => $selectedTemplateSlug,

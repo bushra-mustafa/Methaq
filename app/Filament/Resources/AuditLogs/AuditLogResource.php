@@ -109,6 +109,7 @@ final class AuditLogResource extends Resource
             AuditAction::PaymentRejected->value => 'رفض قسيمة',
             AuditAction::EventPublished->value => 'نشر دعوة',
             AuditAction::EventDesignEditedByAdmin->value => 'تعديل تصميم مناسبة من الإدارة',
+            AuditAction::EventDateChangedByAdmin->value => 'تغيير تاريخ مناسبة من الإدارة',
             AuditAction::EventInvitationRefreshed->value => 'تحديث دعوة منشورة',
             AuditAction::EventSuspended->value => 'إيقاف دعوة',
             AuditAction::EventReinstated->value => 'إعادة تفعيل دعوة',

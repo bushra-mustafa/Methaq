@@ -7,6 +7,7 @@ namespace App\Domains\Events\Actions;
 use App\Domains\Editor\Models\EventDesign;
 use App\Domains\Editor\Models\Template;
 use App\Domains\Editor\Services\BlankDesignFactory;
+use App\Domains\Editor\Services\EventDateTextRewriter;
 use App\Domains\Events\DTOs\CreateEventData;
 use App\Domains\Events\Enums\EventStatus;
 use App\Domains\Events\Models\Event;
@@ -32,6 +33,7 @@ final class CreateEventAction
         private readonly InvitationExpiry $expiry,
         private readonly PricingSettings $pricing,
         private readonly FreeOffers $offers,
+        private readonly EventDateTextRewriter $dateText,
     ) {}
 
     public function execute(User $owner, CreateEventData $data): Event
@@ -53,6 +55,7 @@ final class CreateEventAction
                             'palette_json' => $template->default_palette_json,
                             'schema_version' => $template->schema_version,
                         ];
+                    $document = [...$document, ...$this->dateText->rewrite($document['design_json'], $document['scene_json'], $data->eventDate)];
 
                     $eventDate = $data->eventDate->setTimezone('UTC');
                     $expiresAt = $this->expiry->expiresAt($data->eventDate);
@@ -65,7 +68,7 @@ final class CreateEventAction
                         'title' => $data->title,
                         'subdomain' => $this->subdomains->generate($data, $category, $attempt, $administrator),
                         'event_date' => $eventDate,
-                        'timezone' => $data->timezone,
+                        'timezone' => (string) config('methaq.invitation_timezone'),
                         'expires_at' => $expiresAt,
                         'status' => EventStatus::Draft,
                         'is_paid' => false,
@@ -100,7 +103,7 @@ final class CreateEventAction
 
         if ($open >= $limit) {
             throw ValidationException::withMessages([
-                'title' => "وصلتِ إلى الحد الأقصى من المناسبات المفتوحة ({$limit}). احذفي مناسبة لا تحتاجينها أو انتظري انتهاء إحداها.",
+                'title' => "تم بلوغ الحد الأقصى من المناسبات المفتوحة ({$limit}). يمكن حذف مسودة غير مدفوعة، أو انتظار انتهاء إحدى المناسبات.",
             ]);
         }
     }

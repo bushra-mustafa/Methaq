@@ -10,9 +10,11 @@ use App\Domains\Payments\Enums\OrderStatus;
 use App\Domains\Payments\Enums\PaymentGateway;
 use App\Domains\Payments\Enums\PaymentRejectionReason;
 use App\Domains\Payments\Exceptions\PaymentReviewException;
+use App\Domains\Payments\Models\BankAccount;
 use App\Domains\Payments\Models\Order;
 use App\Domains\Payments\Services\LydAmount;
 use App\Domains\Payments\Services\PaymentReviewSettings;
+use App\Domains\Payments\Services\TransferReference;
 use App\Domains\Users\Models\User;
 use App\Filament\Resources\Orders\Pages\ManageOrders;
 use BackedEnum;
@@ -71,7 +73,12 @@ final class OrderResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where('gateway', PaymentGateway::ManualTransfer->value)
-            ->with('user');
+            ->with(['user', 'event'])
+            ->addSelect([
+                'orders.*',
+                'bank_account_name' => BankAccount::query()->select('account_name')
+                    ->whereColumn('bank_accounts.id', 'orders.bank_account_id')->limit(1),
+            ]);
     }
 
     public static function getNavigationBadge(): ?string
@@ -111,6 +118,34 @@ final class OrderResource extends Resource
                 TextColumn::make('amount')
                     ->label('قيمة الطلب')
                     ->formatStateUsing(fn (string $state): string => LydAmount::format((int) $state)),
+                TextColumn::make('transfer_reference')
+                    ->label('مرجع التحويل')
+                    ->placeholder('—'),
+                TextColumn::make('transfer_date')
+                    ->label('تاريخ التحويل')
+                    ->date('d/m/Y')
+                    ->placeholder('—'),
+                TextColumn::make('transferred_amount_minor')
+                    ->label('المبلغ المحوَّل')
+                    ->formatStateUsing(fn (?string $state): ?string => $state === null ? null : LydAmount::format((int) $state))
+                    ->placeholder('—'),
+                TextColumn::make('bank_account_name')
+                    ->label('الحساب المستلم')
+                    ->placeholder('—'),
+                TextColumn::make('transfer_match')
+                    ->label('مطابقة التحويل')
+                    ->state(fn (Order $record): ?string => self::transferMatch($record))
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'match' => 'مطابق',
+                        'mismatch' => 'غير مطابق',
+                        default => '—',
+                    })
+                    ->badge()
+                    ->color(fn (?string $state): string => match ($state) {
+                        'match' => 'success',
+                        'mismatch' => 'danger',
+                        default => 'gray',
+                    }),
                 TextColumn::make('created_at')
                     ->label('تاريخ الرفع')
                     ->dateTime('d/m/Y H:i')
@@ -157,6 +192,19 @@ final class OrderResource extends Resource
     private static function isPdf(Order $order): bool
     {
         return str_ends_with(strtolower((string) $order->receipt_path), '.pdf');
+    }
+
+    /** Whether the stated reference names this event and the stated amount equals the order, or null when no details were given. */
+    private static function transferMatch(Order $order): ?string
+    {
+        if ($order->transfer_reference === null || $order->transferred_amount_minor === null || $order->event === null) {
+            return null;
+        }
+
+        $referenceMatches = TransferReference::matches((string) $order->transfer_reference, $order->event);
+        $amountMatches = (int) $order->transferred_amount_minor === (int) $order->amount;
+
+        return $referenceMatches && $amountMatches ? 'match' : 'mismatch';
     }
 
     private static function receiptAction(): Action

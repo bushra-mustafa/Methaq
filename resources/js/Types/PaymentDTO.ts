@@ -4,6 +4,7 @@ export type PaymentState = 'paid' | 'pending_review' | 'rejected' | 'awaiting_re
 export type OrderStatus = 'pending' | 'completed' | 'failed';
 
 export interface BankAccountDTO {
+    id: number | null;
     bankName: string | null;
     accountName: string | null;
     accountNumber: string | null;

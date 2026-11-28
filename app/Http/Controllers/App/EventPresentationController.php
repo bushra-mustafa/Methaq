@@ -6,8 +6,10 @@ namespace App\Http\Controllers\App;
 
 use App\Domains\Editor\Actions\GetEventEditorAction;
 use App\Domains\Events\Actions\GetEventPublishStateAction;
+use App\Domains\Events\Actions\GetInvitationProgressAction;
 use App\Domains\Events\Actions\GetLockedDesignPageAction;
 use App\Domains\Events\Models\Event;
+use App\Domains\Payments\Actions\GetEventPaymentAction;
 use App\Domains\Users\Models\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -16,7 +18,7 @@ use Inertia\Response;
 
 final class EventPresentationController extends Controller
 {
-    public function __invoke(Request $request, Event $event, GetEventEditorAction $getEditor, GetEventPublishStateAction $getPublishState, GetLockedDesignPageAction $getLockedPage): Response
+    public function __invoke(Request $request, Event $event, GetEventEditorAction $getEditor, GetEventPublishStateAction $getPublishState, GetLockedDesignPageAction $getLockedPage, GetEventPaymentAction $getPayment, GetInvitationProgressAction $getProgress): Response
     {
         $owner = $request->user();
         abort_unless($owner instanceof User, 401);
@@ -29,6 +31,7 @@ final class EventPresentationController extends Controller
         return Inertia::render('App/Presentation', [
             ...$getEditor->execute($owner, $event),
             'publish' => $getPublishState->execute($owner, $event),
+            'preparedCopyStale' => $getProgress->execute($owner, $event, $getPayment->execute($owner, $event))['prepared_copy_stale'],
         ]);
     }
 }

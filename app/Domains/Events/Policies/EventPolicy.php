@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Events\Policies;
 
+use App\Domains\Events\Enums\EventStatus;
 use App\Domains\Events\Models\Event;
+use App\Domains\Payments\Enums\OrderStatus;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -51,9 +53,16 @@ final class EventPolicy
         return $this->update($user, $event);
     }
 
+    /** Title and date can change only while the draft is unpaid and no payment is awaiting review. */
+    public function updateDetails(User $user, Event $event): bool
+    {
+        return $this->update($user, $event) && $this->isUnpaidDraftWithoutPendingOrder($event);
+    }
+
+    /** A draft that was never paid and has no payment awaiting review can be deleted; its subdomain stays reserved. */
     public function delete(User $user, Event $event): bool
     {
-        return $this->view($user, $event);
+        return $this->update($user, $event) && $this->isUnpaidDraftWithoutPendingOrder($event);
     }
 
     /**
@@ -79,6 +88,13 @@ final class EventPolicy
     public function moderate(User $user, Event $event): bool
     {
         return $user->isActive() && $user->role === UserRole::Admin;
+    }
+
+    private function isUnpaidDraftWithoutPendingOrder(Event $event): bool
+    {
+        return $event->status === EventStatus::Draft
+            && ! $event->is_paid
+            && ! $event->orders()->where('status', OrderStatus::Pending->value)->exists();
     }
 
     private function isSecuredAdministrator(User $user): bool

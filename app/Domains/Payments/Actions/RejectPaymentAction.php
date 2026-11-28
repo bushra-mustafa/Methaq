@@ -10,6 +10,7 @@ use App\Domains\Payments\Enums\PaymentGateway;
 use App\Domains\Payments\Enums\PaymentRejectionReason;
 use App\Domains\Payments\Exceptions\PaymentReviewException;
 use App\Domains\Payments\Models\Order;
+use App\Domains\Payments\Notifications\PaymentReviewedNotification;
 use App\Domains\Users\Enums\AuditAction;
 use App\Domains\Users\Enums\AuditSubjectType;
 use App\Domains\Users\Models\User;
@@ -29,8 +30,9 @@ final class RejectPaymentAction
     public function execute(User $actor, int $orderId, PaymentRejectionReason $reason): Order
     {
         $eventId = (int) Order::query()->findOrFail($orderId)->event_id;
+        $transitioned = false;
 
-        return DB::transaction(function () use ($actor, $orderId, $eventId, $reason): Order {
+        $order = DB::transaction(function () use ($actor, $orderId, $eventId, $reason, &$transitioned): Order {
             Event::query()->lockForUpdate()->findOrFail($eventId);
             $order = Order::query()->lockForUpdate()->findOrFail($orderId);
             Gate::forUser($actor)->authorize('reject', $order);
@@ -64,8 +66,21 @@ final class RejectPaymentAction
             );
 
             $this->outbox->paymentRejected($order, $reason);
+            $transitioned = true;
 
             return $order;
         });
+
+        if ($transitioned) {
+            $order->loadMissing(['user', 'event']);
+            $order->user->notify(new PaymentReviewedNotification(
+                eventTitle: (string) $order->event->title,
+                paymentUrl: route('app.events.payment', $order->event_id),
+                approved: false,
+                reason: $reason->ownerMessage(),
+            ));
+        }
+
+        return $order;
     }
 }

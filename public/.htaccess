@@ -56,3 +56,22 @@
 <IfModule mod_headers.c>
     Header always unset X-Powered-By
 </IfModule>
+
+# Compress text responses. WOFF2, PNG, JPEG, WebP and audio are already compressed, so they are left out.
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/css text/javascript application/javascript application/json image/svg+xml font/ttf application/x-font-ttf
+</IfModule>
+<IfModule mod_brotli.c>
+    AddOutputFilterByType BROTLI_COMPRESS text/css text/javascript application/javascript application/json image/svg+xml font/ttf application/x-font-ttf
+</IfModule>
+<IfModule mod_headers.c>
+    # Compressed responses differ by Accept-Encoding, so caches must keep them apart.
+    Header merge Vary Accept-Encoding
+</IfModule>
+
+# Module scripts and font preloads may come from a shared asset origin (ASSET_URL), which needs this header.
+<IfModule mod_headers.c>
+    <If "%{REQUEST_URI} =~ m#^/(build|brand)/#">
+        Header set Access-Control-Allow-Origin "*"
+    </If>
+</IfModule>

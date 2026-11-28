@@ -9,6 +9,7 @@ use App\Domains\Payments\Enums\OrderStatus;
 use App\Domains\Payments\Enums\PaymentGateway;
 use App\Domains\Payments\Exceptions\PaymentReviewException;
 use App\Domains\Payments\Models\Order;
+use App\Domains\Payments\Notifications\PaymentReviewedNotification;
 use App\Domains\Users\Enums\AuditAction;
 use App\Domains\Users\Enums\AuditSubjectType;
 use App\Domains\Users\Models\User;
@@ -30,8 +31,9 @@ final class ApprovePaymentAction
     public function execute(User $actor, int $orderId): Order
     {
         $eventId = (int) Order::query()->findOrFail($orderId)->event_id;
+        $transitioned = false;
 
-        return DB::transaction(function () use ($actor, $orderId, $eventId): Order {
+        $order = DB::transaction(function () use ($actor, $orderId, $eventId, &$transitioned): Order {
             $event = Event::query()->lockForUpdate()->findOrFail($eventId);
             $order = Order::query()->lockForUpdate()->findOrFail($orderId);
             Gate::forUser($actor)->authorize('approve', $order);
@@ -75,8 +77,20 @@ final class ApprovePaymentAction
             );
 
             $this->outbox->paymentApproved($order);
+            $transitioned = true;
 
             return $order;
         });
+
+        if ($transitioned) {
+            $order->loadMissing(['user', 'event']);
+            $order->user->notify(new PaymentReviewedNotification(
+                eventTitle: (string) $order->event->title,
+                paymentUrl: route('app.events.payment', $order->event_id),
+                approved: true,
+            ));
+        }
+
+        return $order;
     }
 }

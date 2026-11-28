@@ -37,7 +37,7 @@ final class CreateEventRequest extends FormRequest
                 Rule::exists('templates', 'id'),
             ],
             'event_date' => ['required', 'string', 'date_format:Y-m-d\TH:i'],
-            'timezone' => ['required', 'string', 'timezone:all'],
+            'timezone' => ['required', 'string', Rule::in([(string) config('methaq.invitation_timezone')])],
             'user_id' => ['prohibited'],
             'subdomain' => ['prohibited'],
             'expires_at' => ['prohibited'],
@@ -45,6 +45,15 @@ final class CreateEventRequest extends FormRequest
             'is_paid' => ['prohibited'],
             'paid_at' => ['prohibited'],
             'published_at' => ['prohibited'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'title.max' => 'يجب ألا يزيد عنوان المناسبة على 200 حرف.',
+            'timezone.in' => 'مواعيد الدعوات محددة بتوقيت ليبيا ولا تُغيَّر.',
         ];
     }
 

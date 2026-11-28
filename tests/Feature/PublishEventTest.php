@@ -12,9 +12,11 @@ use App\Domains\Editor\Enums\TemplateFeature;
 use App\Domains\Editor\Models\EventDesign;
 use App\Domains\Editor\Models\Template;
 use App\Domains\Editor\Services\BlankDesignFactory;
+use App\Domains\Events\Actions\GetInvitationProgressAction;
 use App\Domains\Events\Enums\EventStatus;
 use App\Domains\Events\Models\Event;
 use App\Domains\Events\Services\InvitationExpiry;
+use App\Domains\Payments\Actions\GetEventPaymentAction;
 use App\Domains\Payments\Enums\OrderStatus;
 use App\Domains\Payments\Models\Order;
 use App\Domains\Payments\Services\ManualPaymentEligibility;
@@ -125,6 +127,35 @@ final class PublishEventTest extends TestCase
         $this->assertCount(1, Storage::disk('public')->allFiles());
     }
 
+    public function test_publishing_is_refused_until_the_owner_confirms_the_details(): void
+    {
+        $event = $this->paidDraft();
+        $payload = $this->payload();
+        unset($payload['details_confirmed']);
+
+        $this->actingAs($event->user)->post($this->publishUrl($event), $payload)->assertSessionHasErrors(['details_confirmed']);
+        $this->actingAs($event->user)->post($this->publishUrl($event), [...$this->payload(), 'details_confirmed' => false])->assertSessionHasErrors(['details_confirmed']);
+
+        $this->assertSame(EventStatus::Draft, $event->refresh()->status);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_progress_flags_a_prepared_copy_made_for_an_older_revision(): void
+    {
+        $event = $this->paidDraft();
+        $owner = $event->user;
+        $action = app(GetInvitationProgressAction::class);
+        $payment = app(GetEventPaymentAction::class)->execute($owner, $event);
+
+        $this->assertFalse($action->execute($owner, $event, $payment)['prepared_copy_stale']);
+
+        $event->design->forceFill(['prepared_render_path' => 'prepared/card.png', 'prepared_revision' => 1, 'revision' => 2])->save();
+        $this->assertTrue($action->execute($owner, $event->refresh(), $payment)['prepared_copy_stale']);
+
+        $event->design->forceFill(['prepared_revision' => 2])->save();
+        $this->assertFalse($action->execute($owner, $event->refresh(), $payment)['prepared_copy_stale']);
+    }
+
     public function test_a_stale_design_revision_is_refused(): void
     {
         $event = $this->paidDraft();
@@ -143,9 +174,9 @@ final class PublishEventTest extends TestCase
 
         $disguised = tempnam(sys_get_temp_dir(), 'render');
         file_put_contents($disguised, '<?php echo 1;');
-        $this->post($this->publishUrl($event), ['render' => new UploadedFile($disguised, 'card.png', 'image/png', null, true), 'expectedRevision' => 1])->assertSessionHasErrors('render');
-        $this->post($this->publishUrl($event), ['render' => UploadedFile::fake()->image('card.png', 500, 500), 'expectedRevision' => 1])->assertSessionHasErrors('render');
-        $this->post($this->publishUrl($event), ['render' => UploadedFile::fake()->image('card.jpg', 1080, 1920), 'expectedRevision' => 1])->assertSessionHasErrors('render');
+        $this->post($this->publishUrl($event), ['render' => new UploadedFile($disguised, 'card.png', 'image/png', null, true), 'expectedRevision' => 1, 'details_confirmed' => true])->assertSessionHasErrors('render');
+        $this->post($this->publishUrl($event), ['render' => UploadedFile::fake()->image('card.png', 500, 500), 'expectedRevision' => 1, 'details_confirmed' => true])->assertSessionHasErrors('render');
+        $this->post($this->publishUrl($event), ['render' => UploadedFile::fake()->image('card.jpg', 1080, 1920), 'expectedRevision' => 1, 'details_confirmed' => true])->assertSessionHasErrors('render');
         $this->post($this->publishUrl($event), [...$this->payload(), 'status' => 'published', 'is_paid' => 1])->assertSessionHasErrors(['status', 'is_paid']);
 
         $this->assertSame(EventStatus::Draft, $event->refresh()->status);
@@ -209,6 +240,8 @@ final class PublishEventTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('publish.state', 'ready')
                 ->where('publish.canPublish', true)
+                ->has('event.event_date_label')
+                ->has('event.expiry_label')
                 ->where('publish.willRemove', ['الموسيقى']));
 
         $unpaid = $this->paidDraft();
@@ -287,7 +320,7 @@ final class PublishEventTest extends TestCase
     /** @return array<string, mixed> */
     private function payload(int $revision = 1): array
     {
-        return ['render' => UploadedFile::fake()->image('card.png', 1080, 1920), 'expectedRevision' => $revision];
+        return ['render' => UploadedFile::fake()->image('card.png', 1080, 1920), 'expectedRevision' => $revision, 'details_confirmed' => true];
     }
 
     private function publishUrl(Event $event): string

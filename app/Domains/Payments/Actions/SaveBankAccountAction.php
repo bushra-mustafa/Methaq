@@ -33,7 +33,7 @@ final class SaveBankAccountAction
             throw ValidationException::withMessages(['bank_name' => 'اكتبي اسم المصرف (حتى 80 حرفاً).']);
         }
         if ($holder === '' || mb_strlen($holder) > 120) {
-            throw ValidationException::withMessages(['account_name' => 'اكتبي اسم صاحب الحساب (حتى 120 حرفاً).']);
+            throw ValidationException::withMessages(['account_name' => 'اكتبي اسم صاحب الحساب (حتى 120 حرف).']);
         }
         if ($number === null && $iban === null) {
             throw ValidationException::withMessages(['account_number' => 'أدخلي رقم الحساب أو IBAN.']);

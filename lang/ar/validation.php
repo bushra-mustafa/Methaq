@@ -5,12 +5,19 @@ declare(strict_types=1);
 return [
     'confirmed' => 'تأكيد :attribute غير مطابق.',
     'current_password' => 'كلمة المرور الحالية غير صحيحة.',
+    'date_format' => 'لا يطابق :attribute الصيغة المطلوبة.',
     'email' => 'يجب أن يكون :attribute صالحاً.',
+    'enum' => 'قيمة :attribute المحددة غير صالحة.',
+    'exists' => 'قيمة :attribute المحددة غير صالحة.',
+    'in' => 'قيمة :attribute المحددة غير صالحة.',
+    'integer' => 'يجب أن يكون :attribute عدداً صحيحاً.',
+    'prohibited' => 'حقل :attribute غير مسموح به.',
+    'timezone' => 'يجب أن يكون :attribute منطقة زمنية صالحة.',
     'max' => [
-        'string' => 'يجب ألا يزيد :attribute على :max حرفاً.',
+        'string' => 'يجب ألا يتجاوز طول :attribute الحد المسموح به (:max).',
     ],
     'min' => [
-        'string' => 'يجب ألا يقل :attribute عن :min حرفاً.',
+        'string' => 'يجب ألا يقل طول :attribute عن الحد الأدنى (:min).',
     ],
     'password' => [
         'letters' => 'يجب أن يحتوي :attribute على حرف واحد على الأقل.',

@@ -78,6 +78,9 @@ final class AudioTrackResource extends Resource
             ->paginated([25, 50])
             ->columns([
                 TextColumn::make('name')->label('الاسم')->searchable()->weight('bold')->description(fn (TemplateAsset $record): string => (string) $record->mime_type),
+                TextColumn::make('license_source')
+                    ->label('مصدر الترخيص')
+                    ->state(fn (TemplateAsset $record): string => is_array($record->license_metadata) ? (string) ($record->license_metadata['licenseSource'] ?? $record->license_metadata['source'] ?? '—') : '—'),
                 TextColumn::make('size')
                     ->label('الحجم')
                     ->state(fn (TemplateAsset $record): string => is_array($record->metadata) && isset($record->metadata['sizeBytes']) ? number_format(((int) $record->metadata['sizeBytes']) / 1048576, 1).' م.ب' : '—'),
