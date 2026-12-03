@@ -3,9 +3,10 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
+        "build": "vite build && npm run test:create-build",
         "dev": "vite",
         "typecheck": "tsc --noEmit",
+        "test:create-build": "node --experimental-strip-types --test tests/Frontend/create-event-build.test.ts",
         "test:prototype": "node --experimental-strip-types --test tests/Frontend/prototype-design.test.ts",
         "test:contracts": "node --experimental-strip-types --test tests/Frontend/design-contract.test.ts",
         "test:editor": "node --experimental-strip-types --test tests/Frontend/editor-document.test.ts",

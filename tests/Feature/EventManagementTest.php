@@ -54,6 +54,28 @@ final class EventManagementTest extends TestCase
                 ->where('selectedTemplateSlug', 'powder-gold'));
     }
 
+    public function test_creation_props_are_complete_from_dashboard_and_both_gallery_templates(): void
+    {
+        $this->seed(TemplateLibrarySeeder::class);
+        Template::query()->update(['price_minor' => 25_000]);
+        $this->actingAs(User::factory()->create());
+
+        foreach ([null, 'dental-smile', 'henna-noir'] as $slug) {
+            $this->get('/app/events/create'.($slug === null ? '' : '?template='.$slug))
+                ->assertOk()
+                ->assertInertia(fn (AssertableInertia $page) => $page
+                    ->component('App/Events/Create', false)
+                    ->has('templates', 20)
+                    ->has('categories', 6)
+                    ->where('timezone', 'Africa/Tripoli')
+                    ->missing('timezones')
+                    ->where('selectedTemplateSlug', $slug)
+                    ->where('templates', fn ($templates): bool => $slug === null || collect($templates)->contains('slug', $slug))
+                    ->has('blankCard.available')
+                    ->has('graceDays'));
+        }
+    }
+
     public function test_event_created_from_template_copies_design_and_closes_after_the_tripoli_grace_days(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-10-01 00:00:00 UTC'));
