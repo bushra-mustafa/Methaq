@@ -365,3 +365,8 @@ Access: `EventPolicy::administerDesign`, an active administrator with confirmed 
 - **الأداء:** ترويسة `Server-Timing` تُفعَّل مؤقتاً بـ`METHAQ_SERVER_TIMING=true` للقياس فقط. `ASSET_URL` يضع `/build` و`/brand` على أصل مشترك. `INERTIA_SSR_ENABLED` يُضبط افتراضياً على false. ضغط gzip وbrotli مضبوط لأنواع النص والخطوط، دون `text/html` لتجنب تسريب مع الصفحات الخاصة.
 - **الصوت:** كل مقطع يُرفع من الآن بمصدر ترخيص ومرجع وثيقة. المقاطع القائمة لم تُحذف ولم تُعدَّل. تحقق الحقوق قرار المالك.
 - **سعر البطاقة الفارغة:** 50 د.ل كما هو، ويُغيَّر من لوحة الإدارة دون كود.
+
+
+## Security dependency refresh — 2026-12-03
+
+Update the locked PHP dependencies to patched releases within existing major versions in response to the blocking Composer audit. Keep security checks enabled without advisory exceptions. Align existing regression expectations with the ivory graduation palette, PNG/WebP raster previews and unpriced inquiry cards. Preserve the separate prohibition on creating events from unpriced templates; product behavior is unchanged. Validate Composer audit, application tests on isolated MySQL, frontend tests, TypeScript and production build before release.

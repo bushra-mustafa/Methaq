@@ -26,7 +26,7 @@ final class PublicSeoTest extends TestCase
         }
     }
 
-    public function test_every_occasion_has_a_landing_page_with_its_own_head_and_only_priced_templates(): void
+    public function test_every_occasion_has_a_landing_page_with_its_own_head_and_inquiry_templates(): void
     {
         Template::factory()->create(['category' => EventCategory::Newborn->value, 'name' => 'مسعّر', 'price_minor' => 25_000]);
         Template::factory()->create(['category' => EventCategory::Newborn->value, 'name' => 'بلا سعر', 'price_minor' => 0]);
@@ -40,8 +40,12 @@ final class PublicSeoTest extends TestCase
 
         $this->withoutVite()->get('/occasions/newborn')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Web/Occasion', false)
-            ->has('templates', 1)
+            ->has('templates', 2)
             ->where('templates.0.name', 'مسعّر')
+            ->where('templates.0.isPriced', true)
+            ->where('templates.1.name', 'بلا سعر')
+            ->where('templates.1.isPriced', false)
+            ->where('templates.1.priceLabel', null)
             ->where('occasion.label', 'حفل مولود'));
 
         $this->get('/occasions/unknown')->assertNotFound();

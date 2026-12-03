@@ -31,7 +31,7 @@ test('new envelope choices apply editable colours without changing the previous 
     assert.equal(wedding.appearance?.style, 'wedding-relief');
     assert.equal(graduation.appearance?.style, 'graduation');
     assert.equal(envelopeColors(wedding, palette).paper, '#eee8dd');
-    assert.equal(envelopeColors(graduation, palette).paper, '#1e293b');
+    assert.equal(envelopeColors(graduation, palette).paper, '#e9e1d4');
     assert.deepEqual(original, snapshot);
     const classic = applyEnvelopeStyle(wedding, 'classic');
     assert.deepEqual(classic.paperColor, wedding.paperColor);

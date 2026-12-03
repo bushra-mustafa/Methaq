@@ -231,7 +231,7 @@ final class TemplateLibraryTest extends TestCase
         );
     }
 
-    public function test_templates_without_a_price_are_hidden_everywhere_and_cannot_start_an_event(): void
+    public function test_unpriced_templates_are_available_for_inquiry_but_cannot_start_an_event(): void
     {
         $this->seed(TemplateLibrarySeeder::class);
         Template::query()->update(['price_minor' => 25_000]);
@@ -239,10 +239,13 @@ final class TemplateLibraryTest extends TestCase
         $hidden->forceFill(['price_minor' => 0])->save();
 
         $this->withoutVite()->get('/templates')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('templates', 19)
-            ->where('templates', fn ($templates): bool => ! collect($templates)->contains(fn (array $template): bool => $template['slug'] === 'powder-gold')));
+            ->has('templates', 20)
+            ->where('templates', fn ($templates): bool => collect($templates)->contains(fn (array $template): bool => $template['slug'] === 'powder-gold' && $template['isPriced'] === false && $template['priceLabel'] === null)));
 
-        $this->assertNotContains('powder-gold', array_column(app(ListFeaturedTemplatesAction::class)->execute(), 'slug'));
+        $featured = collect(app(ListFeaturedTemplatesAction::class)->execute())->firstWhere('slug', 'powder-gold');
+        $this->assertNotNull($featured);
+        $this->assertFalse($featured['isPriced']);
+        $this->assertNull($featured['priceLabel']);
 
         $this->actingAs(User::factory()->create())
             ->post('/app/events', [

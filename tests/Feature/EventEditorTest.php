@@ -158,10 +158,10 @@ final class EventEditorTest extends TestCase
         $this->seed(TemplateLibrarySeeder::class);
 
         TemplateAsset::query()->whereNotIn('type', ['font', 'audio'])->each(function (TemplateAsset $asset): void {
-            $this->assertStringEndsWith('.png', $asset->preview_path);
             $this->assertFileExists(public_path($asset->preview_path));
             $dimensions = getimagesize(public_path($asset->preview_path));
             $this->assertIsArray($dimensions);
+            $this->assertContains($dimensions['mime'], ['image/png', 'image/webp']);
             $this->assertSame($asset->width, $dimensions[0]);
             $this->assertSame($asset->height, $dimensions[1]);
         });

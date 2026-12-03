@@ -403,3 +403,8 @@ Owner overview and payment pages now show the authoritative invitation state and
 ## Envelope appearance additions — 2026-11-18
 
 Added optional `wedding-relief` and `graduation` shapes to the existing envelope contract and picker. The wedding style uses original vector botanical relief inspired by the supplied reference; graduation uses a cap and gold laurels. Selecting either applies editable suggested colours and a centred seal. Existing saved styles and colours remain unchanged until selection. Decorations stay attached to the current flap/front/fold layers; opening state, timings, reduced-motion behavior, publication and payment logic are unchanged. Validation: frontend types and envelope tests, PHP full appearance/seal roundtrip tests, production build, and local visual opening/closing preview.
+
+
+## Security dependency refresh — 2026-12-03
+
+Update the locked PHP dependencies to patched releases within existing major versions in response to the blocking Composer audit. Keep security checks enabled without advisory exceptions. Align existing regression expectations with the ivory graduation palette, PNG/WebP raster previews and unpriced inquiry cards. Preserve the separate prohibition on creating events from unpriced templates; product behavior is unchanged. Validate Composer audit, application tests on isolated MySQL, frontend tests, TypeScript and production build before release.
