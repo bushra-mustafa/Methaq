@@ -99,6 +99,20 @@ final class SaveEventDesignTest extends TestCase
         $this->assertEquals($cover, $event->design()->sole()->scene_json['cover']);
     }
 
+    public function test_owner_can_remove_a_saved_cover(): void
+    {
+        [$owner, $event, $document] = $this->eventFixture();
+        unset($document['scene']['cover']);
+        $withCover = $document;
+        $withCover['scene']['cover'] = ['heading' => 'أهلاً', 'names' => '', 'dateLabel' => '', 'message' => '', 'language' => 'mixed', 'decoration' => 'floral', 'animateText' => true];
+
+        $this->actingAs($owner)->patchJson($this->endpoint($event), ['document' => $withCover, 'expectedRevision' => 1])->assertOk();
+        $this->patchJson($this->endpoint($event), ['document' => $document, 'expectedRevision' => 2])
+            ->assertOk()->assertJsonMissingPath('document.scene.cover');
+
+        $this->assertArrayNotHasKey('cover', $event->design()->sole()->scene_json);
+    }
+
     public function test_blank_cover_text_is_preserved_by_http_middleware(): void
     {
         [$owner, $event, $document] = $this->eventFixture();

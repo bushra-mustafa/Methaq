@@ -48,7 +48,10 @@ export function ScenePanel({ assets, scene, palette, onChange, onPreview, previe
                 </>}
             </>}
             {scene.opening.type !== 'direct' && <label>مدة الفتح · {(scene.opening.durationMs / 1000).toFixed(1)} ثانية<input type="range" min={100} max={5000} step={100} value={scene.opening.durationMs} onChange={(event) => { if (scene.opening.type !== 'direct') onChange({ ...scene, opening: { ...scene.opening, durationMs: Number(event.target.value) } }); }} /></label>}
-            <SceneCoverPanel cover={scene.cover} onChange={(cover) => onChange({ ...scene, cover })} />
+            <SceneCoverPanel cover={scene.cover} onChange={(cover) => {
+                const { cover: _previousCover, ...sceneWithoutCover } = scene;
+                onChange(cover ? { ...scene, cover } : sceneWithoutCover);
+            }} />
             <SceneAudioPanel audio={scene.audio} assets={assets} onChange={(audio) => onChange({ ...scene, audio })} />
             <SceneEffectsPanel effects={scene.effects} palette={palette} onChange={(effects) => onChange({ ...scene, effects })} />
             <label>الحركة<select value={scene.motionPolicy} onChange={(event) => onChange({ ...scene, motionPolicy: event.target.value as SceneConfig['motionPolicy'] })}><option value="system">حسب تفضيلات جهاز الضيف</option><option value="reduced">حركة مخففة</option><option value="off">بدون حركة</option></select></label>
