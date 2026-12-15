@@ -107,6 +107,44 @@ final class EventDetailsManagementTest extends TestCase
         }
     }
 
+    public function test_owner_renames_a_draft_after_payment_without_changing_anything_else(): void
+    {
+        $owner = User::factory()->create();
+        $paid = $this->draftWithDate($owner, ['is_paid' => true, 'paid_at' => now()]);
+        $pending = $this->draftWithDate($owner);
+        Order::factory()->manualTransfer()->create(['event_id' => $pending->getKey(), 'user_id' => $owner->getKey(), 'status' => 'pending']);
+
+        foreach ([$paid, $pending] as $event) {
+            $eventDate = $event->event_date;
+            $this->actingAs($owner)->from("/app/events/{$event->getKey()}/presentation")
+                ->patch("/app/events/{$event->getKey()}/title", ['title' => '  زفاف سراج وسجى  ', 'event_date' => '2027-03-05T12:00'])
+                ->assertSessionHasNoErrors()
+                ->assertRedirect("/app/events/{$event->getKey()}/presentation");
+
+            $event->refresh();
+            $this->assertSame('زفاف سراج وسجى', $event->title);
+            $this->assertTrue($event->event_date->equalTo($eventDate));
+            $this->assertSame(4, EventDesign::query()->where('event_id', $event->getKey())->sole()->revision);
+        }
+
+        $this->patch("/app/events/{$paid->getKey()}/title", ['title' => '   '])->assertSessionHasErrors('title');
+        $this->patch("/app/events/{$paid->getKey()}/title", ['title' => str_repeat('ح', 201)])->assertSessionHasErrors('title');
+        $this->assertSame('زفاف سراج وسجى', $paid->refresh()->title);
+    }
+
+    public function test_published_titles_and_other_owners_drafts_cannot_be_renamed(): void
+    {
+        $owner = User::factory()->create();
+        $published = $this->draftWithDate($owner, ['status' => EventStatus::Published, 'is_paid' => true, 'paid_at' => now(), 'published_at' => now()]);
+        $draft = $this->draftWithDate($owner);
+
+        $this->actingAs($owner)->patch("/app/events/{$published->getKey()}/title", ['title' => 'جديد'])->assertForbidden();
+        $this->actingAs(User::factory()->create())->patch("/app/events/{$draft->getKey()}/title", ['title' => 'جديد'])->assertForbidden();
+
+        $this->assertSame('حفل قديم', $published->refresh()->title);
+        $this->assertSame('حفل قديم', $draft->refresh()->title);
+    }
+
     public function test_another_user_and_an_administrator_cannot_change_someone_elses_event(): void
     {
         $owner = User::factory()->create();
@@ -135,6 +173,7 @@ final class EventDetailsManagementTest extends TestCase
         $this->actingAs($owner)->withoutVite()->get("/app/events/{$paid->getKey()}")
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('canEditDetails', false)
+                ->where('canRename', true)
                 ->where('canDelete', false));
     }
 

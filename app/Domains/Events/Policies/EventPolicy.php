@@ -59,6 +59,12 @@ final class EventPolicy
         return $this->update($user, $event) && $this->isUnpaidDraftWithoutPendingOrder($event);
     }
 
+    /** The owner can rename any of her drafts, paid or not. A published title is shown to guests, so it goes through the team. */
+    public function rename(User $user, Event $event): bool
+    {
+        return $this->update($user, $event) && $event->status === EventStatus::Draft;
+    }
+
     /** A draft that was never paid and has no payment awaiting review can be deleted; its subdomain stays reserved. */
     public function delete(User $user, Event $event): bool
     {

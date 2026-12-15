@@ -370,3 +370,8 @@ Access: `EventPolicy::administerDesign`, an active administrator with confirmed 
 ## Security dependency refresh — 2026-12-03
 
 Update the locked PHP dependencies to patched releases within existing major versions in response to the blocking Composer audit. Keep security checks enabled without advisory exceptions. Align existing regression expectations with the ivory graduation palette, PNG/WebP raster previews and unpriced inquiry cards. Preserve the separate prohibition on creating events from unpriced templates; product behavior is unchanged. Validate Composer audit, application tests on isolated MySQL, frontend tests, TypeScript and production build before release.
+
+## تعديل عنوان المناسبة — 2026-12-15 (بطلب المستخدم)
+
+- يعدّل المالك عنوان المناسبة ما دامت مسودة، حتى بعد رفع القسيمة أو اعتماد الدفع، من خطوة «الظرف والافتتاح» ومن صفحة المناسبة. هذا يعدّل قرار 2026-11-28 للعنوان فقط؛ الموعد يبقى مقفلاً كما كان. لا يتغير الرابط ولا مراجعة التصميم. بعد النشر يُطلب التغيير عبر الدعم.
+- لا يظهر عنوان المناسبة مكتوباً فوق البطاقة بعد فتح الدعوة (يبقى لقارئات الشاشة)، لأن البطاقة تحمل نصها. يبقى على شاشة الظرف المغلق عندما لا يوجد عنوان ترحيب.

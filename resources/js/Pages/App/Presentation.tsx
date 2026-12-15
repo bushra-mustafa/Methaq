@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { LoadingState } from '../../Components/Loading/Spinner';
+import { EventTitleForm } from '../../Components/Events/EventTitleForm';
 import { PublishReview } from './Events/PublishReview';
 import { EventJourney } from '../../Domains/Events/Components/EventJourney';
 import { PublishPanel } from '../../Domains/Events/Components/PublishPanel';
@@ -48,7 +49,7 @@ function PresentationWorkspace({ event, document, revision, assets, publish, pre
         {!studio && <EventJourney event={event} current="envelope" canLeave={!autosave.hasUnsavedChanges} />}
         <div className="presentation-content">
             {studio && owner && <p className="account-status" role="note">أنتِ تعدّلين ظرف مناسبة {owner.name} (<bdi dir="ltr">{owner.email}</bdi>). يُحفظ التعديل في مسودتها ويُسجَّل في سجل التدقيق.</p>}
-            <header className="presentation-heading"><div><p>{event.title}</p><h1>قبل أن تبدأ الحكاية</h1><p>اختاري الظرف، ضعي ختمك، وجرّبي اللحظة الأولى لفتح الدعوة.</p></div><div className="presentation-preview-actions"><button type="button" disabled={!canPreview} onClick={() => setFullPreview(true)}>معاينة كاملة ↗</button></div></header>
+            <header className="presentation-heading"><div><p>{event.title}</p><h1>قبل أن تبدأ الحكاية</h1><p>اختاري الظرف، ضعي ختمك، وجرّبي اللحظة الأولى لفتح الدعوة.</p>{!studio && <div className="mt-4"><EventTitleForm eventId={event.id} title={event.title} /></div>}</div><div className="presentation-preview-actions"><button type="button" disabled={!canPreview} onClick={() => setFullPreview(true)}>معاينة كاملة ↗</button></div></header>
             <div className="presentation-layout">
                 <div className="presentation-settings">
                     <ScenePanel assets={assets} cardUrl={card.cardUrl ?? undefined} scene={history.value.scene} palette={history.value.palette} onChange={(scene) => history.commit((current) => ({ ...current, scene }))} onPreview={() => setFullPreview(true)} previewReady={canPreview} />

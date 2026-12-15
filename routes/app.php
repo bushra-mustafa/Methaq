@@ -24,6 +24,7 @@ use App\Http\Controllers\App\LogoutOtherSessionsController;
 use App\Http\Controllers\App\PrepareInvitationController;
 use App\Http\Controllers\App\ProfileController;
 use App\Http\Controllers\App\PublishEventController;
+use App\Http\Controllers\App\RenameEventController;
 use App\Http\Controllers\App\ReplySupportThreadController;
 use App\Http\Controllers\App\SaveEventDesignController;
 use App\Http\Controllers\App\SaveProposalDraftController;
@@ -99,6 +100,10 @@ Route::patch('/events/{event}/design', SaveEventDesignController::class)
 Route::patch('/events/{event}/details', UpdateEventDetailsController::class)
     ->whereNumber('event')
     ->name('events.details.update');
+
+Route::patch('/events/{event}/title', RenameEventController::class)
+    ->whereNumber('event')
+    ->name('events.title.update');
 
 Route::delete('/events/{event}', DeleteEventController::class)
     ->whereNumber('event')

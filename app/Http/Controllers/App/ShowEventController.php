@@ -34,6 +34,7 @@ final class ShowEventController extends Controller
             'visits' => $visits->forEvent((int) $event->getKey()),
             'teamEdit' => $getTeamEdit->execute($owner, $event),
             'canEditDetails' => $owner->can('updateDetails', $event),
+            'canRename' => $owner->can('rename', $event),
             'canDelete' => $owner->can('delete', $event),
         ]);
     }
