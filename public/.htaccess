@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # PHP reads this file itself; visitors never need it.
+    RewriteRule ^\.user\.ini$ - [F,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -22,6 +25,12 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+
+# Upload limits when PHP runs inside Apache; PHP-FPM and CGI read the same values from .user.ini.
+<IfModule mod_php.c>
+    php_value upload_max_filesize 8M
+    php_value post_max_size 20M
 </IfModule>
 
 # Long-lived caching for static files. Vite build files are fingerprinted, so they never change.

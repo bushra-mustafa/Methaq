@@ -3,7 +3,7 @@ import type { InvitationProgress } from '../../../Types/InvitationProgress';
 import { InvitationPreview } from '../../../Domains/Editor/Components/InvitationPreview';
 import { EventJourney } from '../../../Domains/Events/Components/EventJourney';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { WhatsAppVerification, type WhatsAppState } from '../../../Domains/Users/Components/WhatsAppVerification';
 import { usePresentationCard } from '../../../Domains/Editor/Hooks/usePresentationCard';
 import { parseDesignDocument } from '../../../Domains/Editor/Services/DesignDocumentSerializer';
@@ -12,12 +12,12 @@ import type { DesignDocument } from '../../../Types/DesignDocument';
 import type { EditorAsset } from '../../../Types/Editor';
 import '../../../../css/presentation.css';
 import { FreeOfferCard } from '../../../Domains/Payments/Components/FreeOfferCard';
+import { isReceiptTooLarge, shrinkReceipt } from '../../../Domains/Payments/Services/receiptFile';
 import { paymentStateLabels } from '../../../Domains/Payments/Services/paymentState';
 import { AppShell } from '../../../Domains/Users/Components/AppShell';
 import type { EventDTO } from '../../../Types/EventDTO';
 import type { SharedPageProps } from '../../../Types/PageProps';
 import type { EventPaymentDTO } from '../../../Types/PaymentDTO';
-import { TransferReferenceCopy } from './TransferReferenceCopy';
 import '../../../../css/events.css';
 
 interface PaymentPageProps {
@@ -26,14 +26,9 @@ interface PaymentPageProps {
     whatsapp: WhatsAppState;
     progress: InvitationProgress;
     preparation: { document: unknown; revision: number; assets: EditorAsset[] } | null;
-    transferReference: string;
-    reviewWindowHours: number;
-    contactPhone: string | null;
-    rsvpEnabled: boolean;
 }
 
 interface ReceiptForm {
-    transfer_reference: string;
     transfer_date: string;
     transferred_amount: number | null;
     bank_account_id: number | null;
@@ -44,27 +39,34 @@ function formatDate(value: string, timezone: string): string {
     return new Intl.DateTimeFormat('ar-LY', { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(value));
 }
 
-function telephoneHref(phone: string): string {
-    return `tel:${phone.replace(/[^+\d]/g, '')}`;
-}
-
-function PaymentForm({ event, payment, whatsapp, progress, preview = null, reviewConfirmed = false, cardUrl = null, revision = null, preparationError = null, transferReference, reviewWindowHours, contactPhone }: PaymentPageProps & { cardUrl?: string | null; revision?: number | null; preparationError?: string | null; preview?: ReactNode; reviewConfirmed?: boolean }) {
+function PaymentForm({ event, payment, whatsapp, progress, preview = null, reviewConfirmed = false, cardUrl = null, revision = null, preparationError = null }: PaymentPageProps & { cardUrl?: string | null; revision?: number | null; preparationError?: string | null; preview?: ReactNode; reviewConfirmed?: boolean }) {
     const accounts = payment.bankAccounts;
     const [preparing, setPreparing] = useState(false);
     const [localError, setLocalError] = useState<string | null>(null);
+    const latestChoice = useRef<File | null>(null);
     const [accountIndex, setAccountIndex] = useState<number | null>(accounts.length === 1 ? 0 : null);
     const { flash, errors } = usePage<SharedPageProps>().props;
     const form = useForm<ReceiptForm>({
-        transfer_reference: transferReference,
         transfer_date: '',
         transferred_amount: null,
         bank_account_id: accounts.length === 1 ? (accounts[0]?.id ?? null) : null,
         receipt: null,
     });
 
-    function chooseFile(change: ChangeEvent<HTMLInputElement>): void {
-        form.setData('receipt', change.target.files?.[0] ?? null);
+    async function chooseFile(change: ChangeEvent<HTMLInputElement>): Promise<void> {
+        const chosen = change.target.files?.[0] ?? null;
+        latestChoice.current = chosen;
+        form.setData('receipt', null);
         form.clearErrors('receipt');
+        if (!chosen) return;
+
+        const receipt = await shrinkReceipt(chosen);
+        if (latestChoice.current !== chosen) return;
+        if (isReceiptTooLarge(receipt)) {
+            form.setError('receipt', 'حجم الملف يجب ألا يتجاوز 5 ميغابايت. جرّبي صورة للقسيمة بدل الملف.');
+            return;
+        }
+        form.setData('receipt', receipt);
     }
 
     function chooseAccount(index: number): void {
@@ -146,7 +148,6 @@ function PaymentForm({ event, payment, whatsapp, progress, preview = null, revie
                         <li>
                             <strong>حوّلي المبلغ {payment.priceLabel}</strong>
                             <p className="payment-amount-note">يجب أن يطابق مبلغ التحويل المبلغ المعروض تماماً.</p>
-                            <TransferReferenceCopy reference={transferReference} />
                             <fieldset className="payment-accounts" aria-describedby={form.errors.bank_account_id ? 'payment-bank-error' : undefined}>
                                 <legend>الحساب الذي تم التحويل إليه</legend>
                                 {accounts.map((account, index) => <div className="payment-account-option" key={`${account.id ?? 'default'}-${account.bankName}-${account.accountNumber ?? account.iban}-${index}`}>
@@ -163,20 +164,19 @@ function PaymentForm({ event, payment, whatsapp, progress, preview = null, revie
                                 </div>)}
                                 {form.errors.bank_account_id && <small id="payment-bank-error" role="alert">{form.errors.bank_account_id}</small>}
                             </fieldset>
-                            {contactPhone && <p className="payment-contact">للتأكيد قبل التحويل: <a href={telephoneHref(contactPhone)} dir="ltr">{contactPhone}</a></p>}
+                            {payment.contactPhone && <p className="payment-contact">للتأكيد قبل التحويل: {payment.contactPhone.startsWith('https://') ? <a href={payment.contactPhone} target="_blank" rel="noreferrer">راسلينا على واتساب</a> : <a href={`tel:${payment.contactPhone.replace(/[^+\d]/g, '')}`} dir="ltr">{payment.contactPhone}</a>}</p>}
                         </li>
                         <li>
                             <strong>رفع صورة القسيمة</strong>
                             <span>صورة واضحة (JPG أو PNG أو WEBP) أو PDF، حتى 5 ميغابايت. تُحفظ بشكل خاص ولا يراها إلا فريق المراجعة.</span>
-                            <p>نراجع الإيصال خلال {reviewWindowHours} ساعة من رفعه.</p>
+                            <p>نراجع الإيصال خلال {payment.reviewWindowHours} ساعة من رفعه.</p>
                         </li>
                     </ol>
 
                     <div className="payment-receipt-fields">
-                        <label className="account-field" htmlFor="payment-transfer-reference"><span>رقم مرجع التحويل</span><input id="payment-transfer-reference" name="transfer_reference" type="text" dir="ltr" autoComplete="off" value={form.data.transfer_reference} onChange={(event) => { form.setData('transfer_reference', event.target.value); form.clearErrors('transfer_reference'); }} aria-invalid={Boolean(form.errors.transfer_reference)} aria-describedby={form.errors.transfer_reference ? 'payment-transfer-reference-error' : undefined} />{form.errors.transfer_reference && <small id="payment-transfer-reference-error" role="alert">{form.errors.transfer_reference}</small>}</label>
                         <label className="account-field" htmlFor="payment-transfer-date"><span>تاريخ التحويل</span><input id="payment-transfer-date" name="transfer_date" type="date" dir="ltr" value={form.data.transfer_date} onChange={(event) => { form.setData('transfer_date', event.target.value); form.clearErrors('transfer_date'); }} aria-invalid={Boolean(form.errors.transfer_date)} aria-describedby={form.errors.transfer_date ? 'payment-transfer-date-error' : undefined} />{form.errors.transfer_date && <small id="payment-transfer-date-error" role="alert">{form.errors.transfer_date}</small>}</label>
                         <label className="account-field" htmlFor="payment-transferred-amount"><span>المبلغ المحوَّل بالدينار الليبي</span><input id="payment-transferred-amount" name="transferred_amount" type="number" inputMode="numeric" min={1} step={1} dir="ltr" value={form.data.transferred_amount ?? ''} onChange={(event) => { form.setData('transferred_amount', event.target.value === '' ? null : Number(event.target.value)); form.clearErrors('transferred_amount'); }} aria-invalid={Boolean(form.errors.transferred_amount)} aria-describedby={form.errors.transferred_amount ? 'payment-transferred-amount-error' : undefined} />{form.errors.transferred_amount && <small id="payment-transferred-amount-error" role="alert">{form.errors.transferred_amount}</small>}</label>
-                        <label className="account-field" htmlFor="payment-receipt"><span>صورة القسيمة</span><input id="payment-receipt" name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={chooseFile} required aria-invalid={Boolean(form.errors.receipt)} aria-describedby={form.errors.receipt ? 'payment-receipt-error' : undefined} />{form.errors.receipt && <small id="payment-receipt-error" role="alert">{form.errors.receipt}</small>}</label>
+                        <label className="account-field" htmlFor="payment-receipt"><span>صورة القسيمة</span><input id="payment-receipt" name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(change) => void chooseFile(change)} required aria-invalid={Boolean(form.errors.receipt)} aria-describedby={form.errors.receipt ? 'payment-receipt-error' : undefined} />{form.errors.receipt && <small id="payment-receipt-error" role="alert">{form.errors.receipt}</small>}</label>
                     </div>
                     <p className="payment-note">إن تغيّر التصميم بعد رفع الإيصال، فالنشر يستخدم النسخة الحالية.</p>
                     {form.progress && <progress value={form.progress.percentage} max={100}>{form.progress.percentage}%</progress>}
@@ -196,7 +196,7 @@ function PreparedPayment(props: PaymentPageProps & { parsedDocument: DesignDocum
     const [reviewedRevision, setReviewedRevision] = useState<number | null>(null);
     const revision = props.preparation.revision;
     const preview = <section className="payment-final-preview" aria-labelledby="payment-preview-title"><div><p>قبل التحويل ورفع القسيمة</p><h2 id="payment-preview-title">راجعي دعوتك كما سيشوفها ضيوفك</h2><p>تأكدي من الأسماء والموعد وشكل الدعوة. المعاينة تعرض الميزات المشمولة فقط، ولا تنشر الرابط.</p></div><button type="button" className="account-secondary" disabled={!card.cardUrl || Boolean(card.error)} onClick={() => { setOpenedRevision(revision); setPreviewOpen(true); }}>فتح المعاينة النهائية</button>{!card.cardUrl && !card.error && <p role="status">نجهّز المعاينة…</p>}{props.payment.canSubmit && <label className="payment-preview-confirm"><input type="checkbox" disabled={openedRevision !== revision} checked={reviewedRevision === revision} onChange={(event) => setReviewedRevision(event.target.checked ? revision : null)} /><span>راجعت الأسماء والموعد ومعاينة الدعوة الحالية.</span></label>}</section>;
-    return <><PaymentForm {...props} preview={preview} reviewConfirmed={reviewedRevision === revision} cardUrl={card.cardUrl} revision={revision} preparationError={card.error} /><div className="presentation-render-source" ref={card.host} aria-hidden="true" inert />{previewOpen && card.cardUrl && <InvitationPreview assets={props.preparation.assets} cardParts={card.parts} scene={props.parsedDocument.scene} palette={props.parsedDocument.palette} cardUrl={card.cardUrl} title={props.event.title} rsvpEnabled={props.rsvpEnabled && props.event.rsvpOpen} onClose={() => setPreviewOpen(false)} />}</>;
+    return <><PaymentForm {...props} preview={preview} reviewConfirmed={reviewedRevision === revision} cardUrl={card.cardUrl} revision={revision} preparationError={card.error} /><div className="presentation-render-source" ref={card.host} aria-hidden="true" inert />{previewOpen && card.cardUrl && <InvitationPreview assets={props.preparation.assets} cardParts={card.parts} scene={props.parsedDocument.scene} palette={props.parsedDocument.palette} cardUrl={card.cardUrl} title={props.event.title} rsvpEnabled={props.payment.rsvpEnabled && props.event.rsvpOpen} onClose={() => setPreviewOpen(false)} />}</>;
 }
 
 export default function EventPayment(props: PaymentPageProps) {

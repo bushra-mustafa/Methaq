@@ -12,7 +12,6 @@ use App\Domains\Payments\Enums\PaymentGateway;
 use App\Domains\Payments\Models\Order;
 use App\Domains\Payments\Services\LydAmount;
 use App\Domains\Payments\Services\ManualPaymentEligibility;
-use App\Domains\Payments\Services\TransferReference;
 use App\Domains\Users\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -80,7 +79,7 @@ final class ManualPaymentTest extends TestCase
         $this->assertStringStartsWith("payments/receipts/{$event->getKey()}/", $order->receipt_path);
         $this->assertStringEndsWith('.jpg', $order->receipt_path);
         $this->assertSame(64, strlen($order->receipt_sha256));
-        $this->assertSame(TransferReference::forEvent($event), $order->transfer_reference);
+        $this->assertNull($order->transfer_reference);
         $this->assertSame(25_000, (int) $order->transferred_amount_minor);
         $this->assertNotNull($order->transfer_date);
         Storage::disk('local')->assertExists($order->receipt_path);
@@ -218,7 +217,7 @@ final class ManualPaymentTest extends TestCase
     }
 
     /**
-     * The receipt form as the owner submits it: the reference, date and amount match the event's price.
+     * The receipt form as the owner submits it: the date and amount match the event's price.
      *
      * @return array<string, mixed>
      */
@@ -226,7 +225,6 @@ final class ManualPaymentTest extends TestCase
     {
         return [
             'receipt' => $receipt,
-            'transfer_reference' => TransferReference::forEvent($event),
             'transfer_date' => now((string) config('methaq.invitation_timezone'))->toDateString(),
             'transferred_amount' => intdiv((int) $event->template?->price_minor, LydAmount::MINOR_UNITS_PER_DINAR),
         ];

@@ -30,4 +30,9 @@ export interface EventPaymentDTO {
     rejectionMessage: string | null;
     freeOffer: FreeOfferDTO | null;
     paidByOffer: boolean;
+    reviewWindowHours: number;
+    /** The team's phone number or WhatsApp link. */
+    contactPhone: string | null;
+    /** Whether the invitation's plan includes guest replies. */
+    rsvpEnabled: boolean;
 }

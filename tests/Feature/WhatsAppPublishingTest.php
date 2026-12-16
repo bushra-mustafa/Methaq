@@ -16,7 +16,6 @@ use App\Domains\Payments\Actions\ApprovePaymentAction;
 use App\Domains\Payments\Enums\OrderStatus;
 use App\Domains\Payments\Models\Order;
 use App\Domains\Payments\Services\ManualPaymentEligibility;
-use App\Domains\Payments\Services\TransferReference;
 use App\Domains\Users\Actions\ProcessCloudMsgWebhookAction;
 use App\Domains\Users\Actions\UpdateUserProfileAction;
 use App\Domains\Users\Models\CloudMsgWebhook;
@@ -351,11 +350,10 @@ final class WhatsAppPublishingTest extends TestCase
         $this->call('POST', '/hooks/cloudmsg', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_X_CLOUDMSG_TIMESTAMP' => $timestamp, 'HTTP_X_CLOUDMSG_EVENT_ID' => $payload['id'], 'HTTP_X_CLOUDMSG_SIGNATURE' => 'v1='.hash_hmac('sha256', $timestamp.'.'.$raw, 'test-secret')], $raw)->assertNoContent();
     }
 
-    /** @return array{transfer_reference: string, transfer_date: string, transferred_amount: int, bank_account_id: null} */
+    /** @return array{transfer_date: string, transferred_amount: int, bank_account_id: null} */
     private function transferDetails(Event $event): array
     {
         return [
-            'transfer_reference' => TransferReference::forEvent($event),
             'transfer_date' => now('Africa/Tripoli')->toDateString(),
             'transferred_amount' => intdiv((int) $event->template->price_minor, 1000),
             'bank_account_id' => null,

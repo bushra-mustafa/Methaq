@@ -11,7 +11,6 @@ use App\Domains\Payments\Enums\PaymentGateway;
 use App\Domains\Payments\Models\Order;
 use App\Domains\Payments\Services\LydAmount;
 use App\Domains\Payments\Services\ManualPaymentEligibility;
-use App\Domains\Payments\Services\TransferReference;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Services\CloudMsgSettings;
 use App\Domains\Users\Services\WhatsAppOutbox;
@@ -41,7 +40,6 @@ final class CreateManualPaymentAction
     public function __construct(private readonly ManualPaymentEligibility $eligibility, private readonly PrepareInvitationAction $prepare, private readonly WhatsAppOutbox $outbox) {}
 
     /**
-     * @param  string|null  $transferReference  what the owner stated; must match the event's reference
      * @param  string|null  $transferDate  Y-m-d, the day the owner transferred the money
      * @param  int|null  $transferredAmountLyd  the amount transferred, in whole LYD
      * @param  int|null  $bankAccountId  the receiving account, or null when no stored account exists
@@ -52,7 +50,6 @@ final class CreateManualPaymentAction
         UploadedFile $receipt,
         ?UploadedFile $render = null,
         ?int $revision = null,
-        ?string $transferReference = null,
         ?string $transferDate = null,
         ?int $transferredAmountLyd = null,
         ?int $bankAccountId = null,
@@ -72,7 +69,7 @@ final class CreateManualPaymentAction
 
         $preparedPath = null;
         try {
-            return DB::transaction(function () use ($owner, $event, $path, $hash, $render, $revision, $transferReference, $transferDate, $transferredAmountLyd, $bankAccountId, &$preparedPath): Order {
+            return DB::transaction(function () use ($owner, $event, $path, $hash, $render, $revision, $transferDate, $transferredAmountLyd, $bankAccountId, &$preparedPath): Order {
                 $locked = Event::query()->with('template')->lockForUpdate()->findOrFail($event->getKey());
                 Gate::forUser($owner)->authorize('update', $locked);
 
@@ -81,11 +78,8 @@ final class CreateManualPaymentAction
                     throw ValidationException::withMessages(['receipt' => $blocker]);
                 }
 
-                if ($transferReference === null || $transferDate === null || $transferredAmountLyd === null) {
-                    throw ValidationException::withMessages(['transfer_reference' => 'يُرجى إدخال بيانات التحويل كاملة.']);
-                }
-                if (! TransferReference::matches($transferReference, $locked)) {
-                    throw ValidationException::withMessages(['transfer_reference' => 'رقم المرجع لا يطابق هذه المناسبة.']);
+                if ($transferDate === null || $transferredAmountLyd === null) {
+                    throw ValidationException::withMessages(['transfer_date' => 'يُرجى إدخال بيانات التحويل كاملة.']);
                 }
                 $amount = $this->eligibility->priceMinor($locked);
                 if ($transferredAmountLyd * LydAmount::MINOR_UNITS_PER_DINAR !== $amount) {
@@ -123,7 +117,6 @@ final class CreateManualPaymentAction
                     'receipt_sha256' => $hash,
                     'whatsapp_phone' => $whatsappPhone,
                     'entitlements' => $this->eligibility->entitlements($locked),
-                    'transfer_reference' => TransferReference::forEvent($locked),
                     'transfer_date' => $transferDate,
                     'transferred_amount_minor' => $transferredAmountLyd * LydAmount::MINOR_UNITS_PER_DINAR,
                     'bank_account_id' => $bankAccountId,

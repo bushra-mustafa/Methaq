@@ -9,7 +9,6 @@ use App\Domains\Payments\Actions\CreateManualPaymentAction;
 use App\Domains\Payments\Models\BankAccount;
 use App\Domains\Payments\Services\LydAmount;
 use App\Domains\Payments\Services\ManualPaymentEligibility;
-use App\Domains\Payments\Services\TransferReference;
 use App\Domains\Users\Models\User;
 use App\Domains\Users\Services\CloudMsgSettings;
 use Closure;
@@ -41,11 +40,6 @@ final class SubmitPaymentReceiptRequest extends FormRequest
             'receipt' => ['required', 'file', 'mimes:'.implode(',', [...CreateManualPaymentAction::RECEIPT_EXTENSIONS, 'jpeg']), 'max:'.CreateManualPaymentAction::MAX_RECEIPT_KILOBYTES],
             'render' => [CloudMsgSettings::get('enabled') ? 'required' : 'nullable', 'file', 'mimetypes:image/png', 'max:6144'],
             'expectedRevision' => [CloudMsgSettings::get('enabled') ? 'required' : 'nullable', 'integer', 'min:1', 'max:4294967295'],
-            'transfer_reference' => ['bail', 'required', 'string', 'max:32', function (string $attribute, mixed $value, Closure $fail) use ($event): void {
-                if (! $event instanceof Event || ! is_string($value) || ! TransferReference::matches($value, $event)) {
-                    $fail('رقم المرجع لا يطابق هذه المناسبة. يُرجى التحقق منه.');
-                }
-            }],
             'transfer_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.now($zone)->subDays(self::TRANSFER_WINDOW_DAYS)->toDateString(), 'before_or_equal:'.now($zone)->toDateString()],
             'transferred_amount' => ['bail', 'required', 'integer', function (string $attribute, mixed $value, Closure $fail) use ($event): void {
                 if (! $event instanceof Event) {
@@ -80,8 +74,6 @@ final class SubmitPaymentReceiptRequest extends FormRequest
             'receipt.uploaded' => 'تعذّر رفع الملف. تأكدي أن حجمه لا يتجاوز 5 ميغابايت.',
             'receipt.mimes' => 'الملف يجب أن يكون صورة JPG أو PNG أو WEBP، أو ملف PDF.',
             'receipt.max' => 'حجم الملف يجب ألا يتجاوز 5 ميغابايت.',
-            'transfer_reference.required' => 'يُرجى إدخال رقم المرجع الذي استُخدم في التحويل.',
-            'transfer_reference.max' => 'رقم المرجع طويل جداً.',
             'transfer_date.required' => 'يُرجى تحديد تاريخ التحويل.',
             'transfer_date.date_format' => 'تاريخ التحويل غير صحيح.',
             'transfer_date.after_or_equal' => 'يُقبل تاريخ تحويل خلال الثلاثين يوماً الأخيرة فقط.',
@@ -100,11 +92,6 @@ final class SubmitPaymentReceiptRequest extends FormRequest
         abort_unless($receipt instanceof UploadedFile, 422);
 
         return $receipt;
-    }
-
-    public function transferReference(): string
-    {
-        return (string) $this->validated('transfer_reference');
     }
 
     public function transferDate(): string

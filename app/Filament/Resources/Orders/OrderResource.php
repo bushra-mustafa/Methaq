@@ -194,14 +194,14 @@ final class OrderResource extends Resource
         return str_ends_with(strtolower((string) $order->receipt_path), '.pdf');
     }
 
-    /** Whether the stated reference names this event and the stated amount equals the order, or null when no details were given. */
+    /** Whether the stated amount equals the order, and the reference (stated only on older orders) names this event; null without details. */
     private static function transferMatch(Order $order): ?string
     {
-        if ($order->transfer_reference === null || $order->transferred_amount_minor === null || $order->event === null) {
+        if ($order->transferred_amount_minor === null || $order->event === null) {
             return null;
         }
 
-        $referenceMatches = TransferReference::matches((string) $order->transfer_reference, $order->event);
+        $referenceMatches = $order->transfer_reference === null || TransferReference::matches((string) $order->transfer_reference, $order->event);
         $amountMatches = (int) $order->transferred_amount_minor === (int) $order->amount;
 
         return $referenceMatches && $amountMatches ? 'match' : 'mismatch';

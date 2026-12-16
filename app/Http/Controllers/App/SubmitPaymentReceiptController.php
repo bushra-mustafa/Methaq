@@ -24,7 +24,6 @@ final class SubmitPaymentReceiptController extends Controller
             $request->receipt(),
             $request->file('render'),
             $request->filled('expectedRevision') ? (int) $request->validated('expectedRevision') : null,
-            $request->transferReference(),
             $request->transferDate(),
             $request->transferredAmountLyd(),
             $request->bankAccountId(),
