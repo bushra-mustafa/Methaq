@@ -10,6 +10,7 @@ use App\Domains\Events\Actions\SuspendEventAction;
 use App\Domains\Events\Enums\EventStatus;
 use App\Domains\Events\Models\Event;
 use App\Domains\Events\Services\InvitationAddress;
+use App\Domains\Payments\Enums\PaymentGateway;
 use App\Domains\Users\Models\User;
 use App\Filament\Resources\Events\Pages\ManageEvents;
 use BackedEnum;
@@ -68,7 +69,7 @@ final class EventResource extends Resource
     /** @return Builder<Event> */
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['user', 'template'])->withCount('rsvps')->withSum('visitDays as views_total', 'views')->withSum('visitDays as visitors_total', 'visitors');
+        return parent::getEloquentQuery()->with(['user', 'template'])->withCount('rsvps')->withExists(['orders as published_without_payment' => fn (Builder $query): Builder => $query->where('gateway', PaymentGateway::AdminGrant->value)])->withSum('visitDays as views_total', 'views')->withSum('visitDays as visitors_total', 'visitors');
     }
 
     public static function table(Table $table): Table
@@ -94,7 +95,11 @@ final class EventResource extends Resource
                         EventStatus::Published => 'success',
                         EventStatus::Expired => 'warning',
                     }),
-                IconColumn::make('is_paid')->label('مدفوعة')->boolean(),
+                IconColumn::make('is_paid')
+                    ->label('مدفوعة')
+                    ->boolean()
+                    ->trueColor(fn (Event $record): string => $record->published_without_payment ? 'warning' : 'success')
+                    ->tooltip(fn (Event $record): ?string => $record->published_without_payment ? 'نشرتها الإدارة بدون دفع' : null),
                 IconColumn::make('suspended_at')
                     ->label('الإيقاف')
                     ->state(fn (Event $record): bool => $record->suspended_at !== null)
@@ -122,6 +127,13 @@ final class EventResource extends Resource
                     ->visible(fn (Event $record): bool => $record->status === EventStatus::Published)
                     ->url(fn (Event $record): string => InvitationAddress::url($record->subdomain))
                     ->openUrlInNewTab(),
+                Action::make('publish')
+                    ->label('نشر')
+                    ->icon(Heroicon::OutlinedRocketLaunch)
+                    ->color('success')
+                    ->authorize('administerDesign')
+                    ->visible(fn (Event $record): bool => $record->status === EventStatus::Draft && $record->suspended_at === null && $record->event_date->isFuture())
+                    ->url(fn (Event $record): string => route('app.studio.events.publish.show', $record)),
                 Action::make('draft')
                     ->label('عرض المسودة')
                     ->icon(Heroicon::OutlinedEye)

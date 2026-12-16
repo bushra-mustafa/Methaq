@@ -10,4 +10,5 @@ enum PaymentGateway: string
     case Tap = 'tap';
     case ManualTransfer = 'manual_transfer';
     case FreeOffer = 'free_offer';
+    case AdminGrant = 'admin_grant';
 }

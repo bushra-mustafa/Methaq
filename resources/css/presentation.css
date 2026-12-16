@@ -87,3 +87,17 @@
 .presentation-publish-link input { flex: 1 1 260px; min-width: 0; min-height: 44px; border: 1px solid #6b7068; border-radius: 6px; padding: 0 12px; background: #fff; color: #203322; font: 14px/1.4 var(--methaq-font-en, sans-serif); }
 .presentation-publish-link button { min-height: 44px; padding-inline: 20px; }
 .presentation-publish.is-published .presentation-publish-link a { align-self: center; text-decoration: underline; text-underline-offset: 4px; }
+
+/* The administrator's publish page: the card beside the confirmation. */
+.admin-publish-layout { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); align-items: start; gap: 28px; }
+.admin-publish-layout > section > img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.admin-publish-layout .presentation-publish { margin-top: 0; }
+.admin-publish-reason { display: grid; gap: 6px; color: #203322; font-size: 14px; }
+.admin-publish-reason textarea { box-sizing: border-box; width: 100%; border: 1px solid #6b7068; border-radius: 6px; padding: 10px 12px; background: #fff; color: #203322; font: inherit; line-height: 1.7; resize: vertical; }
+.admin-publish-reason small { color: #434842; font-size: 12px; }
+.presentation-publish button:disabled { opacity: .5; cursor: not-allowed; }
+
+@media (max-width: 760px) {
+    .admin-publish-layout { grid-template-columns: minmax(0, 1fr); }
+    .admin-publish-layout .presentation-publish { order: -1; }
+}

@@ -17,6 +17,18 @@ export interface PublishedRefreshStateDTO {
     invitationUrl: string;
 }
 
+/** The administrator's publish page, opened from the events table. */
+export interface AdministratorPublishStateDTO {
+    published: boolean;
+    canPublish: boolean;
+    blocker: string | null;
+    /** True when no approved payment exists: publishing then needs a written reason. */
+    withoutPayment: boolean;
+    priceLabel: string | null;
+    willRemove: string[];
+    invitationUrl: string;
+}
+
 /** The customer an administrator is editing for in the studio. */
 export interface StudioOwnerDTO {
     name: string;

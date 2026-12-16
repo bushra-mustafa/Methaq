@@ -6,6 +6,7 @@ namespace App\Domains\Events\Services;
 
 use App\Domains\Events\Enums\EventStatus;
 use App\Domains\Events\Models\Event;
+use App\Domains\Payments\Enums\OrderStatus;
 use App\Domains\Payments\Models\Order;
 
 /**
@@ -24,6 +25,22 @@ final class EventPublishEligibility
             $event->suspended_at !== null => 'هذه المناسبة موقوفة حالياً ولا يمكن نشرها.',
             ! $event->is_paid || $completedOrder === null => 'لا يمكن النشر قبل اعتماد الدفع.',
             $event->event_date->lessThanOrEqualTo(now()) => 'موعد المناسبة مضى، فلا يمكن نشرها.',
+            default => null,
+        };
+    }
+
+    /**
+     * Why an administrator cannot publish the draft now, or null when it can be published. Payment is not required,
+     * but a receipt awaiting review is decided first, so a real transfer is never buried under a free publication.
+     */
+    public function administratorBlocker(Event $event, ?Order $openOrder): ?string
+    {
+        return match (true) {
+            $event->status === EventStatus::Published => 'المناسبة منشورة بالفعل.',
+            $event->status === EventStatus::Expired => 'انتهت صلاحية هذه المناسبة.',
+            $event->suspended_at !== null => 'هذه المناسبة موقوفة حالياً ولا يمكن نشرها.',
+            $event->event_date->lessThanOrEqualTo(now()) => 'موعد المناسبة مضى، فلا يمكن نشرها.',
+            $openOrder?->status === OrderStatus::Pending => 'توجد قسيمة دفع قيد المراجعة لهذه المناسبة. يُرجى اعتمادها أو رفضها من صفحة الطلبات قبل النشر.',
             default => null,
         };
     }

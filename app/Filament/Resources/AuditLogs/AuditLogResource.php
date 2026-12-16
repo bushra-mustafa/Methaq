@@ -108,6 +108,7 @@ final class AuditLogResource extends Resource
             AuditAction::WhatsAppSettingsUpdated->value => 'تحديث إعدادات واتساب',
             AuditAction::PaymentRejected->value => 'رفض قسيمة',
             AuditAction::EventPublished->value => 'نشر دعوة',
+            AuditAction::EventPublishedByAdmin->value => 'نشر دعوة من الإدارة',
             AuditAction::EventDesignEditedByAdmin->value => 'تعديل تصميم مناسبة من الإدارة',
             AuditAction::EventDateChangedByAdmin->value => 'تغيير تاريخ مناسبة من الإدارة',
             AuditAction::EventInvitationRefreshed->value => 'تحديث دعوة منشورة',
@@ -143,7 +144,7 @@ final class AuditLogResource extends Resource
     private static function actionColor(string $action): string
     {
         return match (true) {
-            in_array($action, [AuditAction::PaymentApproved->value, AuditAction::EventPublished->value, AuditAction::UserReinstated->value, AuditAction::EventReinstated->value], true) => 'success',
+            in_array($action, [AuditAction::PaymentApproved->value, AuditAction::EventPublished->value, AuditAction::EventPublishedByAdmin->value, AuditAction::UserReinstated->value, AuditAction::EventReinstated->value], true) => 'success',
             in_array($action, [AuditAction::PaymentRejected->value, AuditAction::UserSuspended->value, AuditAction::EventSuspended->value], true) => 'danger',
             str_starts_with($action, 'template') || str_starts_with($action, 'asset_collection') => 'info',
             default => 'gray',

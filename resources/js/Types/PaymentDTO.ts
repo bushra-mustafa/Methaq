@@ -30,6 +30,8 @@ export interface EventPaymentDTO {
     rejectionMessage: string | null;
     freeOffer: FreeOfferDTO | null;
     paidByOffer: boolean;
+    /** The Methaq team published the event without a payment. */
+    grantedByTeam: boolean;
     reviewWindowHours: number;
     /** The team's phone number or WhatsApp link. */
     contactPhone: string | null;

@@ -24,6 +24,7 @@ enum AuditAction: string
     case TemplateDesigned = 'template.designed';
     case TemplateThumbnailUpdated = 'template.thumbnail_updated';
     case EventPublished = 'event.published';
+    case EventPublishedByAdmin = 'event.published_by_admin';
     case EventDraftViewed = 'event.draft_viewed';
     case EventDesignEditedByAdmin = 'event.design_admin_edited';
     case EventDateChangedByAdmin = 'event.date_changed_by_admin';

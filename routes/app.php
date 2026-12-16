@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\PublishEventAsAdministratorController;
 use App\Http\Controllers\Admin\RefreshPublishedInvitationController;
 use App\Http\Controllers\Admin\SaveEventStudioDesignController;
 use App\Http\Controllers\Admin\SaveTemplateDesignController;
 use App\Http\Controllers\Admin\ShowEventDraftReviewController;
+use App\Http\Controllers\Admin\ShowEventPublishController;
 use App\Http\Controllers\Admin\ShowEventStudioController;
 use App\Http\Controllers\Admin\ShowEventStudioPresentationController;
 use App\Http\Controllers\Admin\ShowTemplateStudioController;
@@ -137,11 +139,13 @@ Route::prefix('studio/templates/{template}')->whereNumber('template')->group(fun
 Route::get('/review/events/{event}', ShowEventDraftReviewController::class)->whereNumber('event')->name('review.events.show');
 
 // Administrators edit a customer's design in the same editor, before or after publishing, and refresh a live invitation
-// from the saved draft. Policy `administerDesign` (active admin with confirmed two-factor); every opening, save and refresh is audited.
+// from the saved draft. They may also publish a draft from a short confirmation page, unpaid only with a written reason. Policy `administerDesign` (active admin with confirmed two-factor); every opening, save and refresh is audited.
 Route::prefix('studio/events/{event}')->whereNumber('event')->group(function (): void {
     Route::get('/', ShowEventStudioController::class)->name('studio.events.show');
     Route::get('/presentation', ShowEventStudioPresentationController::class)->name('studio.events.presentation');
     Route::patch('/design', SaveEventStudioDesignController::class)->name('studio.events.design');
+    Route::get('/publish', ShowEventPublishController::class)->name('studio.events.publish.show');
+    Route::post('/publish', PublishEventAsAdministratorController::class)->middleware('throttle:6,1')->name('studio.events.publish');
     Route::post('/refresh', RefreshPublishedInvitationController::class)->middleware('throttle:6,1')->name('studio.events.refresh');
 });
 

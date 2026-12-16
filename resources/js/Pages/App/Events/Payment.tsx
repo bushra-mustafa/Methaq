@@ -133,12 +133,12 @@ function PaymentForm({ event, payment, whatsapp, progress, preview = null, revie
                 </dl>
                 {payment.includedFeatures.length > 0 && <div className="payment-features"><strong>يشمل الدفع</strong><ul>{payment.includedFeatures.map((feature) => <li key={feature}>{feature}</li>)}</ul></div>}
                 {payment.lockedFeatures.length > 0 && <div className="payment-features is-locked"><strong>غير متاح في هذا القالب</strong><ul>{payment.lockedFeatures.map((feature) => <li key={feature}>{feature}</li>)}</ul></div>}
-                {payment.latestOrder && !payment.paidByOffer && <div className="payment-latest"><strong>آخر قسيمة</strong><p>{payment.latestOrder.amountLabel} · أُرسلت {formatDate(payment.latestOrder.submittedAt, event.timezone)}{payment.latestOrder.reviewedAt && <> · رُوجعت {formatDate(payment.latestOrder.reviewedAt, event.timezone)}</>}</p></div>}
+                {payment.latestOrder && !payment.paidByOffer && !payment.grantedByTeam && <div className="payment-latest"><strong>آخر قسيمة</strong><p>{payment.latestOrder.amountLabel} · أُرسلت {formatDate(payment.latestOrder.submittedAt, event.timezone)}{payment.latestOrder.reviewedAt && <> · رُوجعت {formatDate(payment.latestOrder.reviewedAt, event.timezone)}</>}</p></div>}
             </div>
 
             <div className="payment-action">
                 {payment.freeOffer && payment.state !== 'paid' && <FreeOfferCard eventId={event.id} offer={payment.freeOffer} />}
-                {payment.state === 'paid' && <div className="event-next-step"><strong>{payment.paidByOffer ? 'فُعّلت مناسبتك مجاناً ضمن العرض' : 'تم اعتماد الدفع'}</strong><p>{whatsapp.enabled ? 'يمكن نشر الدعوة من صفحة الظرف والفتح، والنشر عبر واتساب اختياري.' : 'يمكن تجهيز الدعوة ونشرها من صفحة الظرف والفتح.'}</p><Link className="account-primary" href={`/app/events/${event.id}/presentation`}>الانتقال إلى النشر</Link></div>}
+                {payment.state === 'paid' && <div className="event-next-step"><strong>{payment.grantedByTeam ? 'فعّل فريق ميثاق دعوتك بدون رسوم' : payment.paidByOffer ? 'فُعّلت مناسبتك مجاناً ضمن العرض' : 'تم اعتماد الدفع'}</strong><p>{whatsapp.enabled ? 'يمكن نشر الدعوة من صفحة الظرف والفتح، والنشر عبر واتساب اختياري.' : 'يمكن تجهيز الدعوة ونشرها من صفحة الظرف والفتح.'}</p><Link className="account-primary" href={`/app/events/${event.id}/presentation`}>الانتقال إلى النشر</Link></div>}
                 {payment.state === 'pending_review' && <div className="event-next-step"><strong>القسيمة قيد المراجعة</strong><p>نتحقق من وصول المبلغ إلى الحساب، ثم يظهر القرار هنا. لا حاجة لإرسالها مرة أخرى.</p></div>}
                 {payment.state === 'rejected' && payment.canSubmit && <p className="account-error" role="alert">{payment.rejectionMessage}</p>}
                 {payment.blocker && payment.state !== 'paid' && payment.state !== 'pending_review' && <p className="account-error" role="alert">{payment.blocker}</p>}
