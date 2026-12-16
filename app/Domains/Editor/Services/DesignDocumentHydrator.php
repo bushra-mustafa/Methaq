@@ -169,7 +169,7 @@ final class DesignDocumentHydrator
     private function scene(mixed $value): SceneConfigData
     {
         $scene = $this->object($value, 'document.scene');
-        $this->assertKeys($scene, ['sceneSchemaVersion', 'opening', 'effects', 'audio', 'motionPolicy', ...(array_key_exists('cover', $scene) ? ['cover'] : []), ...(array_key_exists('backdrop', $scene) ? ['backdrop'] : [])], 'document.scene');
+        $this->assertKeys($scene, ['sceneSchemaVersion', 'opening', 'effects', 'audio', 'motionPolicy', ...(array_key_exists('cover', $scene) ? ['cover'] : []), ...(array_key_exists('backdrop', $scene) ? ['backdrop'] : []), ...(array_key_exists('titleFont', $scene) ? ['titleFont'] : [])], 'document.scene');
         $effects = $scene['effects'];
         if (! is_array($effects) || ! array_is_list($effects)) {
             throw new InvalidArgumentException('document.scene.effects must be a list.');
@@ -183,6 +183,7 @@ final class DesignDocumentHydrator
             audio: $this->audio($scene['audio']),
             motionPolicy: $this->enum($scene['motionPolicy'], MotionPolicy::class, 'document.scene.motionPolicy'),
             backdrop: array_key_exists('backdrop', $scene) ? $this->backdrop($scene['backdrop']) : null,
+            titleFont: array_key_exists('titleFont', $scene) ? $this->asset($scene['titleFont'], 'document.scene.titleFont') : null,
         );
     }
 

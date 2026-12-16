@@ -8,6 +8,7 @@ use App\Domains\Editor\Models\EventDesign;
 use App\Domains\Events\Enums\EventStatus;
 use App\Domains\Events\Models\Event;
 use App\Domains\RSVP\Models\Rsvp;
+use App\Domains\Users\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -74,6 +75,29 @@ final class PublicInvitationTest extends TestCase
 
         $this->assertSame(1, Rsvp::query()->where('event_id', $event->getKey())->count());
         $this->assertDatabaseHas('rsvps', ['event_id' => $event->getKey(), 'submission_token' => $token, 'attending_status' => 'declined', 'companions_count' => 0]);
+    }
+
+    public function test_owner_can_close_and_reopen_replies_without_losing_earlier_ones(): void
+    {
+        $event = $this->publishedEvent();
+        $guestUrl = 'http://'.$event->subdomain.'.'.config('methaq.invitation_domain');
+        $toggle = route('app.events.rsvps.availability', $event);
+        $payload = ['submission_token' => 'f9e2c48a-dc0b-4a78-a441-6df84c7dc875', 'guest_name' => 'سارة', 'attending_status' => 'attending', 'companions_count' => 1];
+
+        $this->withoutVite()->get($guestUrl.'/')->assertInertia(fn (AssertableInertia $page) => $page->where('rsvpEnabled', true));
+        $this->post($guestUrl.'/rsvp', $payload)->assertSessionHasNoErrors();
+
+        $this->actingAs(User::factory()->create())->patch($toggle, ['enabled' => false])->assertForbidden();
+        $this->actingAs($event->user)->patch($toggle, ['enabled' => 'later'])->assertSessionHasErrors('enabled');
+        $this->assertTrue($event->refresh()->acceptsRsvps());
+
+        $this->patch($toggle, ['enabled' => false])->assertSessionHasNoErrors()->assertRedirect();
+        $this->get($guestUrl.'/')->assertInertia(fn (AssertableInertia $page) => $page->where('rsvpEnabled', false));
+        $this->post($guestUrl.'/rsvp', array_replace($payload, ['submission_token' => '0b6a4d1e-5f0f-4d6c-9f5e-0d5a8f3c2b11']))->assertSessionHasErrors('rsvp');
+        $this->assertSame(1, Rsvp::query()->where('event_id', $event->getKey())->count());
+
+        $this->patch($toggle, ['enabled' => true])->assertSessionHasNoErrors();
+        $this->get($guestUrl.'/')->assertInertia(fn (AssertableInertia $page) => $page->where('rsvpEnabled', true));
     }
 
     private function publishedEvent(): Event

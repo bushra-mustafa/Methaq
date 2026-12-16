@@ -6,6 +6,7 @@ import type { Palette } from '../../../Types/Palette';
 import type { PresentationCard } from '../../../Types/PresentationCard';
 import type { SceneConfig } from '../../../Types/SceneConfig';
 import { envelopeColors } from '../Services/scenePresentation';
+import { useTitleFont } from '../Hooks/useTitleFont';
 import { useInvitationOpening } from '../Hooks/useInvitationOpening';
 import { useInvitationAudio } from '../Hooks/useInvitationAudio';
 import { AnimatedInvitationCard } from './AnimatedInvitationCard';
@@ -40,6 +41,7 @@ export function NoirInvitationScene({ audioAllowed, assets, cardParts, scene, pa
     const [imageFailed, setImageFailed] = useState(false);
     const { phase, motion, paused, motionAvailable, open, skip, replay, toggleMotion } = useInvitationOpening(scene.opening, scene.motionPolicy);
     const audio = useInvitationAudio(audioAllowed ? scene.audio : { ...scene.audio, enabled: false }, assets);
+    const titleFont = useTitleFont(scene.titleFont, assets);
     const cover = scene.cover;
     const envelope = scene.opening.type === 'envelope' ? scene.opening.envelope : null;
     const names = cover?.names || title;
@@ -101,7 +103,7 @@ export function NoirInvitationScene({ audioAllowed, assets, cardParts, scene, pa
             <div className="invitation-noir-entry-inner">
                 <p className="invitation-noir-kicker">بِكُلِّ الحُبّ</p>
                 <div className="invitation-noir-entry-center">
-                    <h2 className="invitation-noir-title" dir="auto">{cover?.heading || title}</h2>
+                    <h2 className="invitation-noir-title" dir="auto" style={titleFont}>{cover?.heading || title}</h2>
                     {envelope && <div className="invitation-noir-envelope-scene">
                         <div className="invitation-noir-halo" aria-hidden="true" />
                         <InvitationEnvelope

@@ -8,6 +8,7 @@ import type { CSSProperties } from 'react';
 import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { Palette } from '../../../Types/Palette';
 import type { SceneConfig } from '../../../Types/SceneConfig';
+import { useTitleFont } from '../Hooks/useTitleFont';
 import { useInvitationOpening } from '../Hooks/useInvitationOpening';
 import { EnvelopeLetter, InvitationEnvelope } from './InvitationEnvelope';
 import { envelopeColors } from '../Services/scenePresentation';
@@ -38,6 +39,7 @@ function ClassicInvitationPlayer({ audioAllowed = true, assets, cardParts, scene
         else if (phase === 'sealed') openButton.current?.focus({ preventScroll: true });
     }, [phase, manageFocus]);
     const audio = useInvitationAudio(audioAllowed ? scene.audio : { ...scene.audio, enabled: false }, assets);
+    const titleFont = useTitleFont(scene.titleFont, assets);
     const openWithAudio = (): void => { void audio.play(); open(); };
     const replayWithAudio = (): void => { audio.reset(); replay(); };
     const style = {
@@ -52,7 +54,7 @@ function ClassicInvitationPlayer({ audioAllowed = true, assets, cardParts, scene
                 <div className="invitation-player-tools"><span>بِكُلِّ الحُبّ</span>{phase === 'opened' && <div className="invitation-player-tool-actions">{motionAvailable ? <button className="invitation-motion-icon" type="button" onClick={toggleMotion} aria-pressed={paused} aria-label={paused ? 'استئناف الحركة' : 'إيقاف الحركة'} title={paused ? 'استئناف الحركة' : 'إيقاف الحركة'}>{paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}</button> : null}{scene.opening.type !== 'direct' && <button className="invitation-replay-icon" type="button" onClick={replayWithAudio} aria-label="إعادة تجربة الفتح" title="إعادة تجربة الفتح"><RotateCcw aria-hidden="true" /></button>}{(audio.available || audio.missing) && <button className="invitation-audio-icon" type="button" disabled={audio.missing} onClick={() => audio.state === 'playing' || audio.state === 'loading' ? audio.pause() : void audio.play()} aria-pressed={audio.state === 'playing' || audio.state === 'loading'} aria-label="الصوت" title="الصوت">{audio.state === 'playing' || audio.state === 'loading' ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}</button>}</div>}</div>
                 <p className="invitation-audio-status" role="status">{audio.missing ? 'المقطع غير متاح' : audio.state === 'blocked' ? 'اضغطي زر الصوت للسماح بالصوت' : audio.state === 'error' ? 'تعذّر تشغيل الصوت' : ''}</p>
                 {phase === 'sealed' || phase === 'opening' || phase === 'names-preview' ? <div className={`invitation-cover ${phase === 'names-preview' ? 'is-names-preview' : ''}`}>
-                    <p className="invitation-cover-eyebrow">دعوة لحضور</p><h1 dir="auto">{scene.cover?.heading || title}</h1><p className="invitation-cover-intro">{scene.cover?.message ?? 'بحضوركم تكتمل فرحتنا'}</p>
+                    <p className="invitation-cover-eyebrow">دعوة لحضور</p><h1 dir="auto" style={titleFont}>{scene.cover?.heading || title}</h1><p className="invitation-cover-intro">{scene.cover?.message ?? 'بحضوركم تكتمل فرحتنا'}</p>
                     {scene.opening.type === 'envelope' && <div className="invitation-envelope-scene"><InvitationCoverArt decoration={scene.cover?.decoration ?? 'halo'} palette={palette} /><InvitationEnvelope colors={envelopeColors(scene.opening.envelope, palette)} appearance={scene.opening.envelope.appearance} state={phase === 'sealed' ? 'closed' : phase === 'opening' ? 'open' : 'presenting'} letter={scene.cover ? <EnvelopeLetter names={scene.cover.names} detail={scene.cover.dateLabel} language={scene.cover.language} /> : <img src={cardUrl} alt="" />} sealLabel={title} onSealClick={openWithAudio} /></div>}
                     {scene.opening.type === 'fade' && <div className="invitation-fade-cover" aria-hidden="true"><span>♡</span><p>دعوة بكل الحب</p></div>}
                     {scene.cover && phase !== 'names-preview' && <div className={`invitation-cover-names is-${scene.cover.language}`}><p dir="auto">{scene.cover.names}</p><small dir="auto">{scene.cover.dateLabel}</small></div>}

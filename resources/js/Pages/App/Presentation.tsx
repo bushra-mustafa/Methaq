@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { LoadingState } from '../../Components/Loading/Spinner';
 import { EventTitleForm } from '../../Components/Events/EventTitleForm';
+import { RsvpAvailability } from '../../Domains/RSVP/Components/RsvpAvailability';
 import { PublishReview } from './Events/PublishReview';
 import { EventJourney } from '../../Domains/Events/Components/EventJourney';
 import { PublishPanel } from '../../Domains/Events/Components/PublishPanel';
@@ -22,9 +23,9 @@ import '../../../css/editor.css';
 import '../../../css/presentation.css';
 
 /** The owner's step carries `publish`; the administrator's event studio carries `mode`, `owner` and `refresh`. */
-interface Props { event: EventDTO; document: unknown; revision: number; assets: EditorAsset[]; publish?: PublishStateDTO; preparedCopyStale?: boolean; mode?: 'event-studio'; owner?: StudioOwnerDTO; refresh?: PublishedRefreshStateDTO }
+interface Props { event: EventDTO; document: unknown; revision: number; assets: EditorAsset[]; publish?: PublishStateDTO; preparedCopyStale?: boolean; rsvpIncluded?: boolean; mode?: 'event-studio'; owner?: StudioOwnerDTO; refresh?: PublishedRefreshStateDTO }
 
-function PresentationWorkspace({ event, document, revision, assets, publish, preparedCopyStale = false, mode, owner, refresh }: Omit<Props, 'document'> & { document: DesignDocument }) {
+function PresentationWorkspace({ event, document, revision, assets, publish, preparedCopyStale = false, rsvpIncluded = false, mode, owner, refresh }: Omit<Props, 'document'> & { document: DesignDocument }) {
     const studio = mode === 'event-studio';
     const base = studio ? `/app/studio/events/${event.id}` : `/app/events/${event.id}`;
     const history = useHistory(document);
@@ -52,13 +53,14 @@ function PresentationWorkspace({ event, document, revision, assets, publish, pre
             <header className="presentation-heading"><div><p>{event.title}</p><h1>قبل أن تبدأ الحكاية</h1><p>اختاري الظرف، ضعي ختمك، وجرّبي اللحظة الأولى لفتح الدعوة.</p>{!studio && <div className="mt-4"><EventTitleForm eventId={event.id} title={event.title} /></div>}</div><div className="presentation-preview-actions"><button type="button" disabled={!canPreview} onClick={() => setFullPreview(true)}>معاينة كاملة ↗</button></div></header>
             <div className="presentation-layout">
                 <div className="presentation-settings">
-                    <ScenePanel assets={assets} cardUrl={card.cardUrl ?? undefined} scene={history.value.scene} palette={history.value.palette} onChange={(scene) => history.commit((current) => ({ ...current, scene }))} onPreview={() => setFullPreview(true)} previewReady={canPreview} />
+                    <ScenePanel assets={assets} title={event.title} cardUrl={card.cardUrl ?? undefined} scene={history.value.scene} palette={history.value.palette} onChange={(scene) => history.commit((current) => ({ ...current, scene }))} onPreview={() => setFullPreview(true)} previewReady={canPreview} />
                 </div>
                 <aside className="presentation-live-preview" aria-label="معاينة مباشرة للظرف">
                     <div className="presentation-preview-heading"><strong>هكذا تبدأ دعوتك</strong><span>تتحدث المعاينة مع اختياراتك</span></div>
                     {canPreview && card.cardUrl ? <InvitationPlayer audioAllowed={!fullPreview} assets={assets} cardParts={card.parts} manageFocus={false} key={sceneKey} scene={history.value.scene} palette={history.value.palette} cardUrl={card.cardUrl} title={event.title} viewport="phone" /> : card.error ? <div className="presentation-loading" role="alert">{card.error}</div> : <LoadingState message="نجهّز معاينة بطاقتك…" />}
                 </aside>
             </div>
+            {!studio && rsvpIncluded && <RsvpAvailability eventId={event.id} open={event.rsvpOpen} />}
             {studio && refresh && <RefreshPublishedPanel eventId={event.id} refresh={refresh} cardUrl={card.cardUrl} revision={autosave.revision} saved={autosave.status === 'saved' && !autosave.hasUnsavedChanges} />}
             {!studio && publish && publish.state === 'ready' && <PublishReview title={event.title} eventDateLabel={event.event_date_label} expiryLabel={event.expiry_label} textLayers={reviewTexts} confirmed={detailsConfirmed} onConfirmedChange={setDetailsConfirmed} />}
             {!studio && publish && preparedCopyStale && <p className="presentation-publish-notice" role="note">تغيّر التصميم بعد تجهيز نسخة واتساب. النشر من الموقع يستخدم النسخة الحالية، وتُجهَّز النسخة من جديد عند الحاجة.</p>}

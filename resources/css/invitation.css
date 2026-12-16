@@ -125,6 +125,7 @@
 
 .scene-effects-panel { border: 0; border-top: 1px solid #e5e4d8; margin: 16px 0 0; padding: 16px 0 0; }
 .scene-effects-panel legend { padding-top: 16px; font-weight: 600; }
+.scene-title-font-sample { margin: 0; padding: 12px; border: 1px solid #e5e4d8; font: 400 28px/1.7 'Invitation Amiri', serif; text-align: center; overflow-wrap: anywhere; }
 .scene-effects-panel > div { display: grid; gap: 12px; padding: 12px 0; }
 .scene-panel .scene-effect-toggle { display: flex; align-items: center; gap: 8px; }
 .scene-panel .scene-effect-toggle input { width: 18px; height: 18px; accent-color: #074b36; }

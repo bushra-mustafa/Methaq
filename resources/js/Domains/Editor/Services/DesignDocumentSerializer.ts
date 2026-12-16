@@ -331,6 +331,7 @@ function parseScene(value: unknown): SceneConfig {
     return {
         ...(scene.cover === undefined ? {} : { cover: parseCover(scene.cover) }),
         ...(scene.backdrop === undefined ? {} : { backdrop: parseBackdrop(scene.backdrop) }),
+        ...(scene.titleFont === undefined ? {} : { titleFont: parseAssetReference(scene.titleFont, 'scene.titleFont') }),
         sceneSchemaVersion: literal(scene.sceneSchemaVersion, [1] as const, 'scene.sceneSchemaVersion'),
         opening: parseOpening(scene.opening),
         effects,

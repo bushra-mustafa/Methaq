@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Guest;
 
 use App\Domains\Events\Models\Event;
 use App\Domains\RSVP\Actions\CreateRsvpAction;
+use App\Domains\RSVP\Exceptions\RsvpClosed;
 use App\Domains\RSVP\Exceptions\RsvpLimitReached;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RSVP\StoreRsvpRequest;
@@ -21,6 +22,8 @@ final class StoreRsvpController extends Controller
 
         try {
             $createRsvp->execute($event, $request->toData());
+        } catch (RsvpClosed $exception) {
+            throw ValidationException::withMessages(['rsvp' => $exception->getMessage()]);
         } catch (RsvpLimitReached $exception) {
             throw ValidationException::withMessages(['rsvp' => $exception->getMessage().' تواصلي مع أصحاب المناسبة مباشرة.']);
         }

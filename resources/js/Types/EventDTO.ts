@@ -33,6 +33,8 @@ export interface EventDTO {
     event_date_label: string;
     /** Last day the link works, e.g. «نهاية يوم الثلاثاء 22 ديسمبر». */
     expiry_label: string;
+    /** False once the owner has turned guest replies off. */
+    rsvpOpen: boolean;
 }
 
 export interface EventTemplateOption {

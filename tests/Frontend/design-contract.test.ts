@@ -173,6 +173,14 @@ test('optional invitation cover roundtrips and rejects malformed presentation fi
     }
 });
 
+test('optional title font roundtrips as an asset reference only', () => {
+    const document = designFixture();
+    assert.equal('titleFont' in parseDesignDocument(document).scene, false);
+    document.scene.titleFont = { assetId: '7', version: 1 };
+    assert.deepEqual(parseDesignDocument(document).scene.titleFont, { assetId: '7', version: 1 });
+    assert.throws(() => parseDesignDocument({ ...document, scene: { ...document.scene, titleFont: 'Amiri' } }));
+});
+
 test('optional scene backdrop is independent from the card palette and has a closed preset list', () => {
     const document = designFixture();
     document.scene.backdrop = { preset: 'burgundy-nebula' };

@@ -99,6 +99,27 @@ final class SaveEventDesignTest extends TestCase
         $this->assertEquals($cover, $event->design()->sole()->scene_json['cover']);
     }
 
+    public function test_title_font_is_saved_only_when_it_is_a_library_font(): void
+    {
+        [$owner, $event, $document] = $this->eventFixture();
+        $this->seed(InvitationAudioSeeder::class);
+        $font = TemplateAsset::query()->where('type', 'font')->firstOrFail();
+        $audio = TemplateAsset::query()->where('slug', 'audio-methaq-chime')->sole();
+        $reference = ['assetId' => (string) $font->getKey(), 'version' => $font->asset_version];
+        $document['scene']['titleFont'] = $reference;
+
+        $this->actingAs($owner)->patchJson($this->endpoint($event), ['document' => $document, 'expectedRevision' => 1])
+            ->assertOk()->assertJsonPath('document.scene.titleFont', $reference);
+
+        $document['scene']['titleFont'] = ['assetId' => (string) $audio->getKey(), 'version' => $audio->asset_version];
+        $this->patchJson($this->endpoint($event), ['document' => $document, 'expectedRevision' => 2])->assertUnprocessable();
+        $this->assertEquals($reference, $event->design()->sole()->scene_json['titleFont']);
+
+        unset($document['scene']['titleFont']);
+        $this->patchJson($this->endpoint($event), ['document' => $document, 'expectedRevision' => 2])
+            ->assertOk()->assertJsonMissingPath('document.scene.titleFont');
+    }
+
     public function test_owner_can_remove_a_saved_cover(): void
     {
         [$owner, $event, $document] = $this->eventFixture();

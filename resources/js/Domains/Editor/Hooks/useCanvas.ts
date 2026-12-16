@@ -6,6 +6,7 @@ import { Canvas, Ellipse, FabricImage, Line, Rect, Textbox } from 'fabric';
 import type { FabricObject } from 'fabric';
 import type { DesignDocument } from '../../../Types/DesignDocument';
 import type { CanvasGuides, EditorAsset } from '../../../Types/Editor';
+import { loadFontAsset } from '../Services/fontLoader';
 import type { Layer } from '../../../Types/Layer';
 import { resolveColor } from '../Services/editorDocument';
 import { toFabricObject } from '../Services/FabricAdapter';
@@ -48,30 +49,8 @@ function fontFamily(asset: EditorAsset | undefined): string {
     return asset?.fontFamily ?? 'Methaq Arabic';
 }
 
-/** Variable fonts need their weight range declared, or the browser fakes bold instead of using the axis. */
-const variableFontSlugs = new Set(['font-reem-kufi', 'font-el-messiri']);
-
-/**
- * `document.fonts.check` is true for a family nobody declared, so it cannot tell "loaded" from "missing";
- * look for a declared face of that family instead.
- */
-function hasFontFace(family: string): boolean {
-    for (const face of document.fonts) {
-        if (face.family.replace(/^["']|["']$/g, '') === family) return true;
-    }
-
-    return false;
-}
-
 async function loadEditorFonts(assets: EditorAsset[], signal: AbortSignal): Promise<void> {
-    const fontAssets = assets.filter((asset) => asset.type === 'font' && asset.fontFamily && asset.fontUrl);
-    await Promise.all(fontAssets.map(async (asset) => {
-        if (signal.aborted || !asset.fontFamily || !asset.fontUrl) return;
-        if (hasFontFace(asset.fontFamily)) return;
-        const face = new FontFace(asset.fontFamily, `url("${asset.fontUrl}")`, variableFontSlugs.has(asset.slug) ? { weight: '100 900' } : {});
-        const loaded = await face.load();
-        if (!signal.aborted) document.fonts.add(loaded);
-    }));
+    await Promise.all(assets.filter((asset) => asset.type === 'font').map((asset) => loadFontAsset(asset, signal)));
 }
 
 function commonProperties(layer: Layer) {

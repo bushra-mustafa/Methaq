@@ -28,6 +28,7 @@ use App\Http\Controllers\App\RenameEventController;
 use App\Http\Controllers\App\ReplySupportThreadController;
 use App\Http\Controllers\App\SaveEventDesignController;
 use App\Http\Controllers\App\SaveProposalDraftController;
+use App\Http\Controllers\App\SetRsvpAvailabilityController;
 use App\Http\Controllers\App\ShowEventController;
 use App\Http\Controllers\App\ShowEventRsvpsController;
 use App\Http\Controllers\App\ShowSupportThreadController;
@@ -104,6 +105,10 @@ Route::patch('/events/{event}/details', UpdateEventDetailsController::class)
 Route::patch('/events/{event}/title', RenameEventController::class)
     ->whereNumber('event')
     ->name('events.title.update');
+
+Route::patch('/events/{event}/rsvps/availability', SetRsvpAvailabilityController::class)
+    ->whereNumber('event')
+    ->name('events.rsvps.availability');
 
 Route::delete('/events/{event}', DeleteEventController::class)
     ->whereNumber('event')

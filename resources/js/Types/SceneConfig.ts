@@ -64,6 +64,8 @@ export interface SceneBackdrop {
 export interface SceneConfig {
     cover?: InvitationCover;
     backdrop?: SceneBackdrop;
+    /** Font of the title on the closed invitation; absent means the scene's own font. */
+    titleFont?: AssetReference;
     sceneSchemaVersion: 1;
     opening: OpeningConfig;
     effects: EffectConfig[];

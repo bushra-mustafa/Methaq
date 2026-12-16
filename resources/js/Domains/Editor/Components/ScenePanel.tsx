@@ -1,3 +1,4 @@
+import { SceneTitleFontPicker } from './SceneTitleFontPicker';
 import { SceneCoverPanel } from './SceneCoverPanel';
 import { SceneAudioPanel } from './SceneAudioPanel';
 import { SceneBackdropPicker } from './SceneBackdropPicker';
@@ -10,9 +11,9 @@ import type { EnvelopeAppearance, EnvelopeConfig, SceneConfig } from '../../../T
 import { resolveColor } from '../Services/editorDocument';
 import { applyEnvelopeStyle, changeOpeningType, createEnvelope, DEFAULT_ENVELOPE_APPEARANCE } from '../Services/scenePresentation';
 
-interface Props { assets: EditorAsset[]; cardUrl?: string; scene: SceneConfig; palette: Palette; onChange: (scene: SceneConfig) => void; onPreview: () => void; previewReady: boolean }
+interface Props { assets: EditorAsset[]; title: string; cardUrl?: string; scene: SceneConfig; palette: Palette; onChange: (scene: SceneConfig) => void; onPreview: () => void; previewReady: boolean }
 
-export function ScenePanel({ assets, scene, palette, onChange, onPreview, previewReady, cardUrl }: Props) {
+export function ScenePanel({ assets, title, scene, palette, onChange, onPreview, previewReady, cardUrl }: Props) {
     const envelope = scene.opening.type === 'envelope' ? scene.opening.envelope : null;
     const previewEnvelope = envelope ?? createEnvelope();
     const appearance = envelope?.appearance ?? DEFAULT_ENVELOPE_APPEARANCE;
@@ -48,6 +49,10 @@ export function ScenePanel({ assets, scene, palette, onChange, onPreview, previe
                 </>}
             </>}
             {scene.opening.type !== 'direct' && <label>مدة الفتح · {(scene.opening.durationMs / 1000).toFixed(1)} ثانية<input type="range" min={100} max={5000} step={100} value={scene.opening.durationMs} onChange={(event) => { if (scene.opening.type !== 'direct') onChange({ ...scene, opening: { ...scene.opening, durationMs: Number(event.target.value) } }); }} /></label>}
+            {scene.opening.type !== 'direct' && <SceneTitleFontPicker assets={assets} value={scene.titleFont} sample={scene.cover?.heading || title} onChange={(titleFont) => {
+                const { titleFont: _previousFont, ...sceneWithoutFont } = scene;
+                onChange(titleFont ? { ...scene, titleFont } : sceneWithoutFont);
+            }} />}
             <SceneCoverPanel cover={scene.cover} onChange={(cover) => {
                 const { cover: _previousCover, ...sceneWithoutCover } = scene;
                 onChange(cover ? { ...scene, cover } : sceneWithoutCover);

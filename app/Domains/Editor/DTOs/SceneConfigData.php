@@ -19,6 +19,7 @@ final readonly class SceneConfigData
         public MotionPolicy $motionPolicy,
         public ?InvitationCoverData $cover = null,
         public ?SceneBackdropData $backdrop = null,
+        public ?AssetReferenceData $titleFont = null,
     ) {
         if ($sceneSchemaVersion !== DesignSchema::SCENE_VERSION) {
             throw new InvalidArgumentException('Unsupported scene schema version.');
@@ -45,6 +46,7 @@ final readonly class SceneConfigData
         return [
             ...($this->cover === null ? [] : ['cover' => $this->cover->toArray()]),
             ...($this->backdrop === null ? [] : ['backdrop' => $this->backdrop->toArray()]),
+            ...($this->titleFont === null ? [] : ['titleFont' => $this->titleFont->toArray()]),
             'sceneSchemaVersion' => $this->sceneSchemaVersion,
             'opening' => $this->opening->toArray(),
             'effects' => array_map(static fn (EffectData $effect): array => $effect->toArray(), $this->effects),

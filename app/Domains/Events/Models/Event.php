@@ -39,6 +39,7 @@ class Event extends Model
             'category' => EventCategory::class,
             'status' => EventStatus::class,
             'is_paid' => 'boolean',
+            'rsvp_enabled' => 'boolean',
             'event_date' => 'immutable_datetime',
             'expires_at' => 'immutable_datetime',
             'paid_at' => 'immutable_datetime',
@@ -51,6 +52,12 @@ class Event extends Model
     public function isDesignLockedForOwner(): bool
     {
         return $this->status !== EventStatus::Draft;
+    }
+
+    /** Replies are open unless the owner closed them; an event whose column is not loaded yet counts as open. */
+    public function acceptsRsvps(): bool
+    {
+        return $this->rsvp_enabled !== false;
     }
 
     /** @return BelongsTo<User, $this> */

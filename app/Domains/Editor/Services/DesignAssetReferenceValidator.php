@@ -87,6 +87,15 @@ final class DesignAssetReferenceValidator
             $requirements[$id] = ['version' => $audio->version, 'usage' => 'audio'];
         }
 
+        $titleFont = $document->scene->titleFont;
+        if ($titleFont !== null) {
+            $id = (int) $titleFont->assetId;
+            if (isset($requirements[$id]) && $requirements[$id]['usage'] !== 'font') {
+                throw new InvalidDesignAssetReference('لا يمكن استخدام العنصر نفسه بأنواع غير متوافقة.');
+            }
+            $requirements[$id] = ['version' => $titleFont->version, 'usage' => 'font'];
+        }
+
         return $requirements;
     }
 
@@ -122,6 +131,11 @@ final class DesignAssetReferenceValidator
         $audioId = $scene['audio']['asset']['assetId'] ?? null;
         if (is_string($audioId) && ctype_digit($audioId)) {
             $ids[] = (int) $audioId;
+        }
+
+        $titleFontId = $scene['titleFont']['assetId'] ?? null;
+        if (is_string($titleFontId) && ctype_digit($titleFontId)) {
+            $ids[] = (int) $titleFontId;
         }
 
         return array_values(array_unique($ids));

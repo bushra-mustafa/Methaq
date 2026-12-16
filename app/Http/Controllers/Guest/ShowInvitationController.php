@@ -28,7 +28,7 @@ final class ShowInvitationController extends Controller
         return Inertia::render('Guest/Show', [
             ...$invitation,
             'meta' => PageMeta::make($event->title, 'دعوة إلى '.$event->title.' — صُنعت بميثاق.', '/', $request->getSchemeAndHttpHost().$invitation['cardUrl'], true),
-            'rsvpEnabled' => $entitlements->allows($event, TemplateFeature::Rsvp),
+            'rsvpEnabled' => $event->acceptsRsvps() && $entitlements->allows($event, TemplateFeature::Rsvp),
         ]);
     }
 }

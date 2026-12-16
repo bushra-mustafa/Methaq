@@ -6,6 +6,7 @@ namespace App\Domains\RSVP\Actions;
 
 use App\Domains\Events\Models\Event;
 use App\Domains\RSVP\DTOs\CreateRsvpData;
+use App\Domains\RSVP\Exceptions\RsvpClosed;
 use App\Domains\RSVP\Exceptions\RsvpLimitReached;
 use App\Domains\RSVP\Models\Rsvp;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -18,6 +19,10 @@ final class CreateRsvpAction
 {
     public function execute(Event $event, CreateRsvpData $data): Rsvp
     {
+        if (! $event->acceptsRsvps()) {
+            throw new RsvpClosed('أغلق أصحاب المناسبة تأكيد الحضور.');
+        }
+
         $values = [
             'guest_name' => $data->guestName,
             'guest_phone' => $data->guestPhone,

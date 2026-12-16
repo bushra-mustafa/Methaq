@@ -35,6 +35,7 @@ final readonly class EventData
         public bool $designLocked,
         public string $eventDateLabel,
         public string $expiryLabel,
+        public bool $rsvpOpen,
     ) {}
 
     public static function fromModel(Event $event): self
@@ -68,6 +69,7 @@ final readonly class EventData
             designLocked: $event->isDesignLockedForOwner(),
             eventDateLabel: $schedule->eventDate($event),
             expiryLabel: $schedule->expiry($event),
+            rsvpOpen: $event->acceptsRsvps(),
         );
     }
 
@@ -92,6 +94,7 @@ final readonly class EventData
             'designLocked' => $this->designLocked,
             'event_date_label' => $this->eventDateLabel,
             'expiry_label' => $this->expiryLabel,
+            'rsvpOpen' => $this->rsvpOpen,
         ];
     }
 

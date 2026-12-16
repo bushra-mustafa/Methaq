@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { AppShell } from '../../../Domains/Users/Components/AppShell';
+import { RsvpAvailability } from '../../../Domains/RSVP/Components/RsvpAvailability';
 import type { EventDTO, RsvpRow, RsvpStatus, RsvpSummary } from '../../../Types/EventDTO';
 import '../../../../css/events.css';
 
@@ -8,6 +9,7 @@ interface RsvpsProps {
     summary: RsvpSummary;
     rsvps: RsvpRow[];
     truncated: boolean;
+    rsvpIncluded: boolean;
 }
 
 const statusLabels: Record<RsvpStatus, string> = { attending: '✓ سيحضر', declined: '✕ اعتذر', maybe: '؟ ربما' };
@@ -16,7 +18,7 @@ function formatTime(value: string | null, timezone: string): string {
     return value ? new Intl.DateTimeFormat('ar-LY', { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(value)) : '';
 }
 
-export default function EventRsvps({ event, summary, rsvps, truncated }: RsvpsProps) {
+export default function EventRsvps({ event, summary, rsvps, truncated, rsvpIncluded }: RsvpsProps) {
     return <AppShell eyebrow={event.categoryLabel} title="ردود الضيوف">
         <Head title={`ردود ضيوف ${event.title}`} />
         <div className="rsvp-heading">
@@ -26,13 +28,14 @@ export default function EventRsvps({ event, summary, rsvps, truncated }: RsvpsPr
                 <Link className="account-secondary" href={`/app/events/${event.id}`}>الرجوع إلى المناسبة</Link>
             </div>
         </div>
+        {rsvpIncluded && <RsvpAvailability eventId={event.id} open={event.rsvpOpen} />}
         <dl className="rsvp-summary">
             <div><dt>سيحضرون (مع المرافقين)</dt><dd>{summary.headcount}</dd><small>{summary.attending} ضيف و{summary.companions} مرافق</small></div>
             <div><dt>اعتذروا</dt><dd>{summary.declined}</dd></div>
             <div><dt>ربما</dt><dd>{summary.maybe}</dd></div>
             <div><dt>إجمالي الردود</dt><dd>{summary.responses}</dd></div>
         </dl>
-        {rsvps.length === 0 ? <p className="rsvp-empty">لم يصلك أي رد بعد. شاركي رابط الدعوة مع ضيوفك وستظهر ردودهم هنا.</p> : <>
+        {rsvps.length === 0 ? <p className="rsvp-empty">{event.rsvpOpen ? 'لم يصلك أي رد بعد. شاركي رابط الدعوة مع ضيوفك وستظهر ردودهم هنا.' : 'لم يصلك أي رد، وتأكيد الحضور ملغى حالياً.'}</p> : <>
             {truncated && <p className="rsvp-empty" role="note">تُعرض أحدث {rsvps.length} رداً هنا. ملف CSV يحتوي كل الردود.</p>}
             <div className="rsvp-table-wrap">
                 <table className="rsvp-table">

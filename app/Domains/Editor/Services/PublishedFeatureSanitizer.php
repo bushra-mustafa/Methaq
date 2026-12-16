@@ -65,6 +65,7 @@ final class PublishedFeatureSanitizer
                 motionPolicy: $scene->motionPolicy,
                 cover: $scene->cover,
                 backdrop: $backdrop,
+                titleFont: $scene->titleFont,
             ),
             'removed' => $removed,
         ];
