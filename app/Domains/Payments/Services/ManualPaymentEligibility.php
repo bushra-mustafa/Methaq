@@ -23,13 +23,14 @@ final class ManualPaymentEligibility
      * the single account from the server settings. In production a test-labelled account from the settings is never offered,
      * so payments stay closed until an administrator stores a real account.
      *
-     * @return list<array{bankName: string|null, accountName: string|null, accountNumber: string|null, iban: string|null}>
+     * @return list<array{id: int|null, bankName: string|null, accountName: string|null, accountNumber: string|null, iban: string|null}>
      */
     public function bankAccounts(): array
     {
         $stored = BankAccount::query()->visible()->get();
         if ($stored->isNotEmpty()) {
             return $stored->map(fn (BankAccount $account): array => [
+                'id' => (int) $account->getKey(),
                 'bankName' => $this->optional($account->bank_name),
                 'accountName' => $this->optional($account->account_name),
                 'accountNumber' => $this->optional($account->account_number),
@@ -48,6 +49,7 @@ final class ManualPaymentEligibility
         }
 
         return [[
+            'id' => null,
             'bankName' => $this->optional($account['bank_name'] ?? null),
             'accountName' => $this->optional($account['account_name'] ?? null),
             'accountNumber' => $accountNumber,

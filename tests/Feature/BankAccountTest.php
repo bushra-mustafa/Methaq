@@ -53,7 +53,7 @@ final class BankAccountTest extends TestCase
         $admin = $this->administrator();
         $save = app(SaveBankAccountAction::class);
         $save->execute($admin, ['bank_name' => 'الثاني', 'account_name' => 'ميثاق', 'account_number' => '2222222222', 'is_active' => true, 'sort_order' => 2]);
-        $save->execute($admin, ['bank_name' => 'الأول', 'account_name' => 'ميثاق', 'account_number' => null, 'iban' => 'ly83002048000020100120361', 'is_active' => true, 'sort_order' => 1]);
+        $firstId = (int) $save->execute($admin, ['bank_name' => 'الأول', 'account_name' => 'ميثاق', 'account_number' => null, 'iban' => 'ly83002048000020100120361', 'is_active' => true, 'sort_order' => 1])->getKey();
         $save->execute($admin, ['bank_name' => 'مخفي', 'account_name' => 'ميثاق', 'account_number' => '3333333333', 'is_active' => false, 'sort_order' => 0]);
         $event = Event::factory()->create(['template_id' => Template::factory()->create(['price_minor' => 10_000])->getKey()]);
 
@@ -61,6 +61,7 @@ final class BankAccountTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->has('payment.bankAccounts', 2)
+                ->where('payment.bankAccounts.0.id', $firstId)
                 ->where('payment.bankAccounts.0.bankName', 'الأول')
                 ->where('payment.bankAccounts.0.accountNumber', null)
                 ->where('payment.bankAccounts.0.iban', 'LY83002048000020100120361')
