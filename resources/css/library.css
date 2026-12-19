@@ -82,6 +82,43 @@
     padding: clamp(20px, 3vw, 40px);
 }
 
+.library-occasion + .library-occasion {
+    border-top: 1px solid rgb(122 97 59 / 30%);
+}
+
+.library-occasion-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 24px;
+    padding: clamp(20px, 3vw, 36px) clamp(20px, 3vw, 40px) 0;
+}
+
+.library-occasion-heading h3 {
+    margin: 0;
+    color: var(--color-methaq-primary);
+    font-family: var(--font-methaq-display);
+    font-size: var(--text-methaq-h3);
+    line-height: 1.35;
+}
+
+.library-occasion-heading a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-methaq-primary);
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: rgb(122 97 59 / 60%);
+    text-underline-offset: 7px;
+}
+
+.library-occasion .library-template-grid {
+    padding-top: 18px;
+}
+
 .library-template-card {
     overflow: hidden;
     background: #fff;

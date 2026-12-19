@@ -108,6 +108,24 @@ final class FilamentTemplateResourceTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'template.unfeatured', 'subject_id' => $template->getKey()]);
     }
 
+    public function test_the_table_shows_which_featured_templates_really_reach_the_home_page(): void
+    {
+        $this->actingAs($this->administrator());
+        $featured = Template::factory()->count(ListFeaturedTemplatesAction::LIMIT + 1)->sequence(fn ($sequence): array => ['sort_order' => $sequence->index + 2])->create(['is_active' => true, 'is_featured' => true]);
+        $hidden = Template::factory()->create(['is_active' => false, 'is_featured' => true, 'sort_order' => 1]);
+        $ordinary = Template::factory()->create(['is_active' => true, 'is_featured' => false, 'sort_order' => 100]);
+        $waiting = $featured->last();
+
+        $table = Livewire::test(ManageTemplates::class)
+            ->assertTableColumnStateSet('home_presence', 'تظهر الآن', $featured->first())
+            ->assertTableColumnStateSet('home_presence', 'مميز ولا يظهر', $waiting)
+            ->assertTableColumnStateSet('home_presence', 'مميز لكنه موقوف', $hidden)
+            ->assertTableColumnStateSet('home_presence', null, $ordinary);
+
+        $table->callAction(TestAction::make('featured')->table($featured->first()), data: ['reason' => 'نفسح مكاناً لقالب آخر'])
+            ->assertTableColumnStateSet('home_presence', 'تظهر الآن', $waiting);
+    }
+
     public function test_drag_and_drop_order_drives_the_home_page(): void
     {
         $this->actingAs($this->administrator());

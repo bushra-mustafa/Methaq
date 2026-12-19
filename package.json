@@ -22,7 +22,8 @@
         "test:numbers": "node --experimental-strip-types --test tests/Frontend/number-input.test.ts",
         "test:offer-time": "node --experimental-strip-types --test tests/Frontend/offer-time.test.ts",
         "test:scene-audio": "node --experimental-strip-types --test tests/Frontend/scene-audio.test.ts",
-        "test:frontend": "npm run test:numbers && npm run test:offer-time && npm run test:scene-audio &&npm run test:prototype && npm run test:contracts && npm run test:editor && npm run test:proposals && npm run test:envelope && npm run test:consent && npm run test:suggestions && npm run test:wrapping && npm run test:watermark && npm run test:save-client && npm run test:thumbnail-client"
+        "test:template-sections": "node --experimental-strip-types --test tests/Frontend/template-sections.test.ts",
+        "test:frontend": "npm run test:template-sections && npm run test:numbers && npm run test:offer-time && npm run test:scene-audio &&npm run test:prototype && npm run test:contracts && npm run test:editor && npm run test:proposals && npm run test:envelope && npm run test:consent && npm run test:suggestions && npm run test:wrapping && npm run test:watermark && npm run test:save-client && npm run test:thumbnail-client"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

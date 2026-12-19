@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Templates;
 
+use App\Domains\Editor\Actions\ListFeaturedTemplatesAction;
 use App\Domains\Editor\Actions\UpdateLibraryItemStatusAction;
 use App\Domains\Editor\Actions\UpdateTemplateCommerceAction;
 use App\Domains\Editor\Actions\UpdateTemplateFeaturedAction;
@@ -27,6 +28,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -71,6 +73,8 @@ final class TemplateResource extends Resource
             ->defaultSort('sort_order')
             ->reorderable('sort_order')
             ->paginated(false)
+            ->description('اسحبي القوالب لترتيبها. صفحة القوالب تعرض أول 4 من كل مناسبة ثم «عرض الكل»، والرئيسية تعرض أول '.ListFeaturedTemplatesAction::LIMIT.' قوالب مميزة ومفعّلة بهذا الترتيب.')
+            ->modifyQueryUsing(fn (Builder $query): Builder => self::withHomePresence($query))
             ->columns([
                 ImageColumn::make('thumbnail_path')
                     ->label('المعاينة')
@@ -95,7 +99,18 @@ final class TemplateResource extends Resource
                     })
                     ->icon(fn (string $state): Heroicon => in_array($state, ['معروض', 'استفسار عن السعر'], true) ? Heroicon::OutlinedEye : Heroicon::OutlinedEyeSlash),
                 IconColumn::make('is_active')->label('مفعّل')->boolean(),
-                IconColumn::make('is_featured')->label('في الرئيسية')->boolean(),
+                TextColumn::make('home_presence')
+                    ->label('في الرئيسية')
+                    ->badge()
+                    ->placeholder('—')
+                    ->state(fn (Template $record): ?string => match (true) {
+                        ! $record->is_featured => null,
+                        (bool) $record->getAttribute('shows_on_home') => 'تظهر الآن',
+                        ! $record->is_active => 'مميز لكنه موقوف',
+                        default => 'مميز ولا يظهر',
+                    })
+                    ->color(fn (string $state): string => $state === 'تظهر الآن' ? 'success' : 'warning')
+                    ->tooltip(fn (?string $state): ?string => $state === 'مميز ولا يظهر' ? 'اسحبيه لأعلى أو أزيلي قالباً قبله ليظهر في الرئيسية' : null),
                 TextColumn::make('locked_features')
                     ->label('مميزات مقفلة')
                     ->badge()
@@ -115,6 +130,20 @@ final class TemplateResource extends Resource
         return [
             'index' => ManageTemplates::route('/'),
         ];
+    }
+
+    /**
+     * Marks the rows the home page shows now, read once per table query so it follows every change of order or featuring.
+     *
+     * @param  Builder<Template>  $query
+     * @return Builder<Template>
+     */
+    private static function withHomePresence(Builder $query): Builder
+    {
+        $ids = app(ListFeaturedTemplatesAction::class)->ids();
+        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+
+        return $query->select('templates.*')->selectRaw($ids === [] ? '0 as shows_on_home' : "templates.id in ({$placeholders}) as shows_on_home", $ids);
     }
 
     /** 25000 → «25 د.ل», 25500 → «25.5 د.ل». */
