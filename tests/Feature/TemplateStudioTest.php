@@ -56,6 +56,32 @@ final class TemplateStudioTest extends TestCase
                 ->missing('event'));
     }
 
+    public function test_an_administrator_opens_the_template_envelope_step(): void
+    {
+        $template = $this->template();
+
+        $this->actingAs($this->administrator())->withoutVite()->get("/app/studio/templates/{$template->getKey()}/presentation")
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('App/Presentation', false)
+                ->where('mode', 'template')
+                ->where('template.id', $template->getKey())
+                ->where('document.scene', $template->default_scene_json)
+                ->where('revision', 1)
+                ->has('assets')
+                ->missing('event')
+                ->missing('collections'));
+    }
+
+    public function test_the_template_envelope_step_needs_an_administrator_with_confirmed_two_factor(): void
+    {
+        $url = "/app/studio/templates/{$this->template()->getKey()}/presentation";
+
+        $this->get($url)->assertRedirect();
+        $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))->get($url)->assertForbidden();
+    }
+
     public function test_only_an_administrator_with_confirmed_two_factor_may_design(): void
     {
         $template = $this->template();

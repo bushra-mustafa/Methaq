@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ShowEventPublishController;
 use App\Http\Controllers\Admin\ShowEventStudioController;
 use App\Http\Controllers\Admin\ShowEventStudioPresentationController;
 use App\Http\Controllers\Admin\ShowTemplateStudioController;
+use App\Http\Controllers\Admin\ShowTemplateStudioPresentationController;
 use App\Http\Controllers\Admin\StoreTemplateThumbnailController;
 use App\Http\Controllers\App\ClaimFreeOfferController;
 use App\Http\Controllers\App\CreateEventController;
@@ -131,6 +132,7 @@ Route::delete('/sessions/others', LogoutOtherSessionsController::class)
 // requires confirmed two-factor authentication, exactly like the admin panel.
 Route::prefix('studio/templates/{template}')->whereNumber('template')->group(function (): void {
     Route::get('/', ShowTemplateStudioController::class)->name('studio.templates.show');
+    Route::get('/presentation', ShowTemplateStudioPresentationController::class)->name('studio.templates.presentation');
     Route::patch('/design', SaveTemplateDesignController::class)->name('studio.templates.design');
     Route::post('/thumbnail', StoreTemplateThumbnailController::class)->middleware('throttle:20,1')->name('studio.templates.thumbnail');
 });

@@ -66,8 +66,8 @@ interface EditorSubject {
     backHref: string;
     backLabel: string;
     exportName: string;
-    /** The presentation step, or null in the template studio. */
-    presentationHref: string | null;
+    /** The envelope and opening step. */
+    presentationHref: string;
     event: EventDTO | null;
     owner: StudioOwnerDTO | null;
 }
@@ -75,7 +75,7 @@ interface EditorSubject {
 function buildSubject(props: EditorProps): EditorSubject | null {
     if (props.mode === 'template' && props.template) {
         const template = props.template;
-        return { kind: 'template', id: String(template.id), title: template.name, category: template.category, categoryLabel: template.categoryLabel, saveUrl: `/app/studio/templates/${template.id}/design`, backHref: '/admin/templates', backLabel: 'الرجوع إلى القوالب', exportName: `template-${template.id}`, presentationHref: null, event: null, owner: null };
+        return { kind: 'template', id: String(template.id), title: template.name, category: template.category, categoryLabel: template.categoryLabel, saveUrl: `/app/studio/templates/${template.id}/design`, backHref: '/admin/templates', backLabel: 'الرجوع إلى القوالب', exportName: `template-${template.id}`, presentationHref: `/app/studio/templates/${template.id}/presentation`, event: null, owner: null };
     }
     if (props.mode === 'event-studio' && props.event && props.owner) {
         const event = props.event;
@@ -247,14 +247,15 @@ function EditorWorkspace({ subject, document: initialDocument, revision, assets,
             </div>
         </header>
         {subject.kind === 'event' && subject.event && <EventJourney event={subject.event} current="card" canLeave={!autosave.hasUnsavedChanges} />}
-        {subject.kind === 'template' && <aside className="editor-notice editor-studio-note" role="note">أنتِ تعدّلين قالباً في المكتبة. تظهر التعديلات في المناسبات الجديدة فقط، والمناسبات القائمة تحتفظ بنسختها. احفظي صورة المعاينة بعد الانتهاء.</aside>}
+        {subject.kind === 'template' && <aside className="editor-notice editor-studio-note" role="note">أنتِ تعدّلين قالباً في المكتبة. تظهر التعديلات في المناسبات الجديدة فقط، والمناسبات القائمة تحتفظ بنسختها. احفظي صورة المعاينة بعد الانتهاء، ثم اضبطي الظرف الافتراضي من «التالي: اختيار الظرف».</aside>}
         {subject.kind === 'event-studio' && subject.owner && <aside className="editor-notice editor-studio-note" role="note">أنتِ تعدّلين تصميم مناسبة {subject.owner.name} (<bdi dir="ltr">{subject.owner.email}</bdi>). يُحفظ التعديل في مسودتها ويُسجَّل في سجل التدقيق، ويرى الضيوف النسخة المنشورة كما هي حتى تضغطي «تحديث الدعوة المنشورة» في صفحة الظرف.</aside>}
         <section className="editor-heading">
             <div><p>ميثاق · {subject.categoryLabel}</p><h1>{subject.title}</h1><span>{subject.kind === 'template' ? 'قالب في مكتبة ميثاق.' : subject.kind === 'event-studio' ? 'تعديل من فريق ميثاق.' : 'بطاقتك، بتفاصيل تشبهك.'}</span></div>
             <div className="editor-heading-tools">
                 <button className="editor-mobile-open" type="button" aria-haspopup="dialog" onClick={() => setMobileOpen(true)}>العناصر والتفاصيل ☷</button>
                 <button type="button" disabled={!canvasState.ready || Boolean(canvasState.error)} onClick={exportPng}>تنزيل المعاينة PNG ↓</button>
-                {subject.kind === 'template' ? <button className="editor-next" type="button" disabled={!canvasState.ready || Boolean(canvasState.error) || autosave.hasUnsavedChanges || thumbnailStatus === 'saving'} onClick={saveThumbnail}>{thumbnailStatus === 'saving' ? 'جارٍ حفظ المعاينة…' : thumbnailStatus === 'saved' ? 'حُفظت المعاينة ✓' : thumbnailStatus === 'error' ? 'تعذّر الحفظ، حاولي مجدداً' : 'حفظ صورة المعاينة'}</button> : <Link className="editor-next" href={subject.presentationHref ?? subject.backHref} onBefore={goBack} aria-disabled={autosave.hasUnsavedChanges} title={autosave.hasUnsavedChanges ? 'انتظري اكتمال الحفظ قبل الانتقال' : 'اختيار الظرف وتجربة الفتح'}>التالي: اختيار الظرف ←</Link>}
+                {subject.kind === 'template' && <button type="button" disabled={!canvasState.ready || Boolean(canvasState.error) || autosave.hasUnsavedChanges || thumbnailStatus === 'saving'} onClick={saveThumbnail}>{thumbnailStatus === 'saving' ? 'جارٍ حفظ المعاينة…' : thumbnailStatus === 'saved' ? 'حُفظت المعاينة ✓' : thumbnailStatus === 'error' ? 'تعذّر الحفظ، حاولي مجدداً' : 'حفظ صورة المعاينة'}</button>}
+                <Link className="editor-next" href={subject.presentationHref} onBefore={goBack} aria-disabled={autosave.hasUnsavedChanges} title={autosave.hasUnsavedChanges ? 'انتظري اكتمال الحفظ قبل الانتقال' : 'اختيار الظرف وتجربة الفتح'}>التالي: اختيار الظرف ←</Link>
             </div>
         </section>
         {history.error && <aside className="editor-notice" role="alert">{history.error}<button type="button" onClick={history.dismissError}>إغلاق التنبيه</button></aside>}
