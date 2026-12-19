@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Domains\Editor\Actions\CreateTemplateAction;
+use App\Domains\Editor\Actions\CreateTemplateFromEventAction;
 use App\Domains\Editor\Enums\TemplateFeature;
 use App\Domains\Editor\Models\EventDesign;
 use App\Domains\Editor\Models\Template;
 use App\Domains\Editor\Services\BlankDesignFactory;
+use App\Domains\Events\Enums\EventCategory;
 use App\Domains\Events\Models\Event;
 use App\Domains\Payments\Enums\OrderStatus;
 use App\Domains\Payments\Models\Order;
 use App\Domains\Payments\Services\ManualPaymentEligibility;
+use App\Domains\Users\Enums\AuditAction;
 use App\Domains\Users\Enums\UserRole;
 use App\Domains\Users\Models\User;
 use App\Filament\Resources\Events\Pages\ManageEvents;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -187,6 +192,52 @@ final class AdminEventDesignTest extends TestCase
         Livewire::test(ManageEvents::class)
             ->assertActionVisible(TestAction::make('design')->table($event))
             ->assertActionHasUrl(TestAction::make('design')->table($event), route('app.studio.events.show', $event));
+    }
+
+    public function test_saving_a_customer_design_as_a_template_copies_the_draft_hidden_and_unpriced(): void
+    {
+        Filament::setCurrentPanel('admin');
+        $admin = $this->administrator();
+        $event = $this->paidDraft();
+        $this->actingAs($admin)->patchJson("{$this->studio($event)}/design", ['document' => $this->documentWithBackground($event, '#123456'), 'expectedRevision' => 1])->assertOk();
+
+        Livewire::test(ManageEvents::class)
+            ->callAction(TestAction::make('saveAsTemplate')->table($event), ['name' => 'قالب من زبونة', 'category' => EventCategory::Graduation->value])
+            ->assertHasNoActionErrors();
+
+        $template = Template::query()->where('name', 'قالب من زبونة')->sole();
+        $design = $event->design()->sole();
+        $this->assertSame($design->design_json, $template->default_design_json);
+        $this->assertSame($design->scene_json, $template->default_scene_json);
+        $this->assertSame('#123456', $template->default_palette_json['values']['background']);
+        $this->assertSame(EventCategory::Graduation, $template->category);
+        $this->assertFalse($template->is_active);
+        $this->assertFalse($template->is_featured);
+        $this->assertSame(0, $template->price_minor);
+        $this->assertSame(1, $template->design_revision);
+        $this->assertSame(CreateTemplateAction::PLACEHOLDER_PREVIEW, $template->thumbnail_path);
+        $this->assertSame(2, $design->revision);
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_id' => $admin->getKey(),
+            'action' => AuditAction::TemplateCreatedFromEvent->value,
+            'subject_id' => $template->getKey(),
+        ]);
+    }
+
+    public function test_saving_as_a_template_is_refused_without_two_factor_and_for_customers(): void
+    {
+        $event = $this->paidDraft();
+        $refused = 0;
+        foreach ([User::factory()->create(['role' => UserRole::Admin]), $event->user] as $actor) {
+            try {
+                app(CreateTemplateFromEventAction::class)->execute($actor, $event, 'x', EventCategory::Wedding);
+            } catch (AuthorizationException) {
+                $refused++;
+            }
+        }
+
+        $this->assertSame(2, $refused);
+        $this->assertSame(1, Template::query()->count());
     }
 
     /** @param list<TemplateFeature> $locked */

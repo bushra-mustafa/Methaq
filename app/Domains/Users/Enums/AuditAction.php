@@ -21,6 +21,7 @@ enum AuditAction: string
     case TemplateUnfeatured = 'template.unfeatured';
     case TemplateCommerceUpdated = 'template.commerce_updated';
     case TemplateCreated = 'template.created';
+    case TemplateCreatedFromEvent = 'template.created_from_event';
     case TemplateDesigned = 'template.designed';
     case TemplateThumbnailUpdated = 'template.thumbnail_updated';
     case EventPublished = 'event.published';

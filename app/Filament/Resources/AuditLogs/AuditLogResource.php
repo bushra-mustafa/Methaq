@@ -123,6 +123,7 @@ final class AuditLogResource extends Resource
             AuditAction::TemplateUnfeatured->value => 'إزالة قالب من الرئيسية',
             AuditAction::TemplateCommerceUpdated->value => 'تعديل سعر أو ميزات قالب',
             AuditAction::TemplateCreated->value => 'إنشاء قالب جديد',
+            AuditAction::TemplateCreatedFromEvent->value => 'إنشاء قالب من تصميم زبونة',
             AuditAction::TemplateDesigned->value => 'تعديل تصميم قالب',
             AuditAction::TemplateThumbnailUpdated->value => 'تحديث صورة معاينة قالب',
             AuditAction::TemplateAssetUploaded->value => 'رفع عنصر',

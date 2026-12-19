@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Events;
 
+use App\Domains\Editor\Actions\CreateTemplateFromEventAction;
+use App\Domains\Editor\Models\Template;
 use App\Domains\Events\Actions\ChangeEventDateAsAdministratorAction;
 use App\Domains\Events\Actions\ReinstateEventAction;
 use App\Domains\Events\Actions\SuspendEventAction;
+use App\Domains\Events\Enums\EventCategory;
 use App\Domains\Events\Enums\EventStatus;
 use App\Domains\Events\Models\Event;
 use App\Domains\Events\Services\InvitationAddress;
@@ -18,7 +21,9 @@ use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -148,6 +153,7 @@ final class EventResource extends Resource
                     ->authorize('administerDesign')
                     ->url(fn (Event $record): string => route('app.studio.events.show', $record))
                     ->openUrlInNewTab(),
+                self::saveAsTemplateAction(),
                 self::changeDateAction(),
                 self::suspendAction(),
                 self::reinstateAction(),
@@ -167,6 +173,34 @@ final class EventResource extends Resource
             EventStatus::Published->value => 'منشورة',
             EventStatus::Expired->value => 'منتهية',
         ];
+    }
+
+    private static function saveAsTemplateAction(): Action
+    {
+        return Action::make('saveAsTemplate')
+            ->label('حفظ كقالب')
+            ->icon(Heroicon::OutlinedSquare2Stack)
+            ->color('gray')
+            ->authorize('administerDesign')
+            ->visible(fn (): bool => Filament::auth()->user()?->can('create', Template::class) === true)
+            ->modalHeading('حفظ التصميم كقالب')
+            ->modalDescription('تُنسخ آخر مسودة محفوظة إلى قالب جديد مخفي وبلا سعر، ولا تتغير دعوة الزبونة. استبدلي الأسماء والتاريخ في الاستوديو واحفظي صورة المعاينة، ثم ضعي السعر وأظهري القالب. تأكدي من موافقة صاحبة التصميم قبل عرضه.')
+            ->fillForm(fn (Event $record): array => ['name' => (string) $record->title, 'category' => $record->category->value])
+            ->schema([
+                TextInput::make('name')->label('اسم القالب')->required()->maxLength(120),
+                Select::make('category')->label('التصنيف')->options(array_column(EventCategory::options(), 'label', 'value'))->required(),
+            ])
+            ->action(function (Action $action, Event $record, array $data): void {
+                $template = app(CreateTemplateFromEventAction::class)->execute(
+                    self::actor(),
+                    $record,
+                    (string) $data['name'],
+                    EventCategory::from((string) $data['category']),
+                );
+
+                Notification::make()->success()->title('أُنشئ القالب مخفياً')->body('يفتح الآن في الاستوديو.')->send();
+                $action->redirect(route('app.studio.templates.show', $template));
+            });
     }
 
     private static function changeDateAction(): Action
