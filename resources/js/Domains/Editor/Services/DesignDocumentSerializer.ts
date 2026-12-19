@@ -314,7 +314,11 @@ function parseCover(value: unknown): NonNullable<SceneConfig['cover']> {
 
 function parseBackdrop(value: unknown): NonNullable<SceneConfig['backdrop']> {
     const backdrop = record(value, 'scene.backdrop');
-    return { preset: literal(backdrop.preset, ['inherit', 'burgundy-nebula', 'blush-cloud', 'midnight-gold', 'emerald-silk', 'henna-noir'] as const, 'scene.backdrop.preset') };
+    const preset = literal(backdrop.preset, ['inherit', 'burgundy-nebula', 'blush-cloud', 'midnight-gold', 'emerald-silk', 'henna-noir', 'custom'] as const, 'scene.backdrop.preset');
+    if (preset === 'custom') return { preset, color: parseHexColor(backdrop.color, 'scene.backdrop.color') };
+    if (backdrop.color !== undefined) throw new DesignContractError('scene.backdrop.color', 'اللون يخص الخلفية المخصصة فقط.');
+
+    return { preset };
 }
 
 function parseScene(value: unknown): SceneConfig {

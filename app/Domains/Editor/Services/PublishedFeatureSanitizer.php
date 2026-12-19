@@ -36,7 +36,7 @@ final class PublishedFeatureSanitizer
         if (in_array(TemplateFeature::AnimatedBackdrop, $locked, true)) {
             $changed = false;
 
-            if ($backdrop !== null && $backdrop->preset !== 'inherit') {
+            if ($backdrop !== null && ! $backdrop->isStatic()) {
                 $backdrop = new SceneBackdropData('inherit');
                 $changed = true;
             }

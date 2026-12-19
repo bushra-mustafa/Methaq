@@ -33,7 +33,7 @@ export function ScenePanel({ assets, title, scene, palette, onChange, onPreview,
             <fieldset className="scene-choice-group"><legend>كيف تبدأ الدعوة؟</legend>
                 {([{ value: 'envelope', label: 'ظرف بختم', detail: 'يفتح الضيف الختم لتظهر البطاقة' }, { value: 'fade', label: 'ظهور ناعم', detail: 'غلاف بسيط يتلاشى عند الفتح' }, { value: 'direct', label: 'عرض مباشر', detail: 'تظهر البطاقة فوراً' }] as const).map((option) => <label key={option.value} className={scene.opening.type === option.value ? 'is-selected' : ''}><input type="radio" name="opening-type" checked={scene.opening.type === option.value} onChange={() => onChange({ ...scene, opening: changeOpeningType(scene.opening, option.value) })} /><span><strong>{option.label}</strong><small>{option.detail}</small></span></label>)}
             </fieldset>
-            <SceneBackdropPicker backdrop={scene.backdrop} onChange={(backdrop) => onChange({ ...scene, backdrop })} />
+            <SceneBackdropPicker backdrop={scene.backdrop} cardBackground={palette.values.background} onChange={(backdrop) => onChange({ ...scene, backdrop })} />
             {envelope && <>
                 <h3>الظرف</h3>
                 <SceneColorControl label="لون الظرف" value={envelope.paperColor} palette={palette} onChange={(paperColor) => updateEnvelope({ paperColor })} />

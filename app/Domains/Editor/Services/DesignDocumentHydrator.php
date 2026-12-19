@@ -191,10 +191,11 @@ final class DesignDocumentHydrator
     {
         $path = 'document.scene.backdrop';
         $backdrop = $this->object($value, $path);
-        $this->assertKeys($backdrop, ['preset'], $path);
+        $this->assertKeys($backdrop, ['preset', ...(array_key_exists('color', $backdrop) ? ['color'] : [])], $path);
 
         return new SceneBackdropData(
             preset: $this->string($backdrop['preset'], "{$path}.preset"),
+            color: array_key_exists('color', $backdrop) ? strtolower($this->string($backdrop['color'], "{$path}.color")) : null,
         );
     }
 

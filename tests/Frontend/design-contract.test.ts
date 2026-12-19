@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { DesignDocument } from '../../resources/js/Types/DesignDocument.ts';
+import type { HexColor } from '../../resources/js/Types/Palette.ts';
 import {
     parseDesignDocument,
     parseDesignDocumentJson,
@@ -188,6 +189,15 @@ test('optional scene backdrop is independent from the card palette and has a clo
     document.scene.backdrop = { preset: 'henna-noir' };
     assert.deepEqual(parseDesignDocument(document).scene.backdrop, { preset: 'henna-noir' });
     assert.throws(() => parseDesignDocument({ ...document, scene: { ...document.scene, backdrop: { preset: 'remote-image' } } }));
+});
+
+test('a custom scene backdrop carries one valid colour and only the custom preset has one', () => {
+    const document = designFixture();
+    document.scene.backdrop = { preset: 'custom', color: '#1A2B3C' as HexColor };
+    assert.deepEqual(parseDesignDocument(document).scene.backdrop, { preset: 'custom', color: '#1a2b3c' });
+    assert.throws(() => parseDesignDocument({ ...document, scene: { ...document.scene, backdrop: { preset: 'custom' } } }));
+    assert.throws(() => parseDesignDocument({ ...document, scene: { ...document.scene, backdrop: { preset: 'custom', color: 'red' } } }));
+    assert.throws(() => parseDesignDocument({ ...document, scene: { ...document.scene, backdrop: { preset: 'inherit', color: '#ffffff' } } }));
 });
 
 test('every card material survives save and Fabric round trips without changing layers or legacy designs', () => {

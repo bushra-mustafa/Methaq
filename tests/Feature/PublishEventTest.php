@@ -219,6 +219,17 @@ final class PublishEventTest extends TestCase
         $this->assertSame(['music', 'animated_backdrop'], $this->auditMetadata($event)['removedFeatures']);
     }
 
+    public function test_a_custom_backdrop_colour_is_not_animated_and_survives_the_animated_backdrop_lock(): void
+    {
+        $scene = $this->animatedScene();
+        $scene['backdrop'] = ['preset' => 'custom', 'color' => '#2a1b3c'];
+        $event = $this->paidDraft(locked: [TemplateFeature::AnimatedBackdrop], scene: $scene);
+
+        $this->actingAs($event->user)->post($this->publishUrl($event), $this->payload())->assertSessionHasNoErrors();
+
+        $this->assertEquals(['preset' => 'custom', 'color' => '#2a1b3c'], $event->design->refresh()->published_scene_json['backdrop']);
+    }
+
     public function test_unlocked_features_are_published_as_designed(): void
     {
         $event = $this->paidDraft(scene: $this->animatedScene());

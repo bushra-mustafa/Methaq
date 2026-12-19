@@ -29,6 +29,7 @@
 .invitation-player.is-backdrop-burgundy-nebula { background: radial-gradient(ellipse at 100% 16%, #df718b 0%, #86243e 24%, transparent 48%), radial-gradient(ellipse at 0% 81%, #cb5570 0%, #6e1d35 28%, transparent 52%), radial-gradient(ellipse at 54% 52%, #5b1b31 0%, #240f1c 73%); }
 .invitation-player.is-backdrop-blush-cloud { background: radial-gradient(ellipse at 86% 15%, #ffe3e8 0%, #d78c9d 28%, transparent 56%), radial-gradient(ellipse at 11% 84%, #f5bdc9 0%, #af657b 30%, transparent 58%), #754054; }
 .invitation-player.is-backdrop-midnight-gold { background: radial-gradient(circle at 83% 17%, #c59a4e 0%, #43351f 18%, transparent 47%), radial-gradient(circle at 14% 84%, #816833 0%, #1d2736 30%, transparent 58%), #0d1725; }
+.invitation-player.is-backdrop-custom { background: var(--invitation-backdrop); }
 .invitation-player.is-backdrop-emerald-silk { background: radial-gradient(ellipse at 83% 18%, #2e896e 0%, #0e4c3e 26%, transparent 55%), radial-gradient(ellipse at 9% 83%, #6c9d76 0%, #06372f 30%, transparent 57%), #032821; }
 .invitation-player.is-phone { max-width: 390px; }
 .invitation-player.is-desktop { max-width: 1120px; }
@@ -146,6 +147,7 @@
 .scene-backdrop-swatch.is-blush-cloud { background: radial-gradient(circle at 80% 20%, #ffe3e8, #d78c9d 48%, #754054); }
 .scene-backdrop-swatch.is-midnight-gold { background: radial-gradient(circle at 80% 20%, #c59a4e, #1d2736 48%, #0d1725); }
 .scene-backdrop-swatch.is-emerald-silk { background: radial-gradient(circle at 80% 20%, #6c9d76, #0e4c3e 48%, #032821); }
+.scene-backdrop-swatch.is-custom { background: var(--scene-backdrop-custom, #fffdf7); }
 .scene-backdrop-swatch.is-henna-noir { background: url('/editor/backdrops/v1/henna-noir/burgundy-smoke.jpeg') center / cover, #3a0f1d; }
 
 .invitation-cover-names p { font: 34px/1.5 'Invitation Amiri', serif; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }

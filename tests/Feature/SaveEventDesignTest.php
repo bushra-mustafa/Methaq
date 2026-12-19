@@ -162,6 +162,23 @@ final class SaveEventDesignTest extends TestCase
         $this->assertSame(3, $event->design()->sole()->revision);
     }
 
+    public function test_a_custom_backdrop_colour_is_saved_and_must_be_one_valid_colour(): void
+    {
+        [$owner, $event, $document] = $this->eventFixture();
+        $document['scene']['backdrop'] = ['preset' => 'custom', 'color' => '#1A2B3C'];
+
+        $this->actingAs($owner)->patchJson($this->endpoint($event), ['document' => $document, 'expectedRevision' => 1])
+            ->assertOk()->assertJsonPath('document.scene.backdrop', ['preset' => 'custom', 'color' => '#1a2b3c']);
+        $this->assertEquals(['preset' => 'custom', 'color' => '#1a2b3c'], $event->design()->sole()->scene_json['backdrop']);
+
+        foreach ([['preset' => 'custom'], ['preset' => 'custom', 'color' => 'red'], ['preset' => 'inherit', 'color' => '#ffffff']] as $backdrop) {
+            $invalid = $document;
+            $invalid['scene']['backdrop'] = $backdrop;
+            $this->patchJson($this->endpoint($event), ['document' => $invalid, 'expectedRevision' => 2])->assertUnprocessable();
+        }
+        $this->assertSame(2, $event->design()->sole()->revision);
+    }
+
     public function test_card_material_is_saved_and_invalid_options_cannot_replace_it(): void
     {
         [$owner, $event, $document] = $this->eventFixture();

@@ -47,6 +47,7 @@ function ClassicInvitationPlayer({ audioAllowed = true, assets, cardParts, scene
         '--invitation-ink': palette.values.primaryText,
         '--invitation-accent': palette.values.accent,
         '--opening-duration': `${scene.opening.durationMs}ms`,
+        ...(scene.backdrop?.preset === 'custom' ? { '--invitation-backdrop': scene.backdrop.color } : {}),
     } as CSSProperties;
     return <section ref={root} className={`invitation-player is-${viewport} is-motion-${scene.motionPolicy} is-backdrop-${scene.backdrop?.preset ?? 'inherit'} ${motion ? '' : 'motion-off'}`} style={style} data-phase={phase} data-opening={scene.opening.type} dir="rtl" aria-label={title}>
                 <InvitationAmbience preset={scene.backdrop?.preset ?? 'inherit'} paused={paused || !motion} interactionRoot={root} />

@@ -1,10 +1,11 @@
 import type { AssetReference } from './Layer';
-import type { ColorValue } from './Palette';
+import type { ColorValue, HexColor } from './Palette';
 
 export type MotionPolicy = 'system' | 'reduced' | 'off';
 export type EnvelopePresetId = 'classic-fold';
 export type EffectId = 'sparkle' | 'smoke';
-export type SceneBackdropPreset = 'inherit' | 'burgundy-nebula' | 'blush-cloud' | 'midnight-gold' | 'emerald-silk' | 'henna-noir';
+/** `custom` is one plain colour chosen by the designer, independent of the card palette. */
+export type SceneBackdropPreset = 'inherit' | 'burgundy-nebula' | 'blush-cloud' | 'midnight-gold' | 'emerald-silk' | 'henna-noir' | 'custom';
 
 export const ENVELOPE_STYLES = ['classic', 'luxury', 'minimal', 'rounded', 'gatefold', 'portrait', 'wallet', 'scalloped', 'wedding-relief', 'graduation'] as const;
 export const SEAL_STYLES = ['wax', 'wax-oval', 'wax-heart', 'wax-square', 'wax-flower', 'medallion', 'medallion-octagon', 'embossed', 'methaq', 'none'] as const;
@@ -57,9 +58,7 @@ export interface InvitationCover {
     animateText: boolean;
 }
 
-export interface SceneBackdrop {
-    preset: SceneBackdropPreset;
-}
+export type SceneBackdrop = { preset: Exclude<SceneBackdropPreset, 'custom'> } | { preset: 'custom'; color: HexColor };
 
 export interface SceneConfig {
     cover?: InvitationCover;
