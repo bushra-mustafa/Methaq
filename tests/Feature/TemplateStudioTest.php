@@ -8,6 +8,7 @@ use App\Domains\Editor\Actions\CreateTemplateAction;
 use App\Domains\Editor\Models\Template;
 use App\Domains\Editor\Models\TemplateAsset;
 use App\Domains\Editor\Services\BlankDesignFactory;
+use App\Domains\Editor\Services\LibraryTemplateWriter;
 use App\Domains\Events\Enums\EventCategory;
 use App\Domains\Users\Enums\AuditAction;
 use App\Domains\Users\Enums\UserRole;
@@ -115,7 +116,7 @@ final class TemplateStudioTest extends TestCase
         $this->assertSame('قالب تجريبي', $template->name);
         $this->assertFalse($template->is_active);
         $this->assertSame(0, $template->price_minor);
-        $this->assertSame(CreateTemplateAction::PLACEHOLDER_PREVIEW, $template->thumbnail_path);
+        $this->assertSame(LibraryTemplateWriter::PLACEHOLDER_PREVIEW, $template->thumbnail_path);
         $this->assertFileExists(public_path($template->thumbnail_path));
         $this->assertSame([], $template->default_design_json['layers']);
         $this->assertDatabaseHas('audit_logs', ['action' => AuditAction::TemplateCreated->value, 'subject_id' => $template->getKey()]);
@@ -127,6 +128,12 @@ final class TemplateStudioTest extends TestCase
         $this->expectException(AuthorizationException::class);
 
         app(CreateTemplateAction::class)->execute(User::factory()->create(), 'x', EventCategory::Wedding);
+    }
+
+    public function test_a_template_name_of_only_spaces_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        app(CreateTemplateAction::class)->execute($this->administrator(), '   ', EventCategory::Wedding);
     }
 
     public function test_the_preview_is_stored_as_a_png_with_twins_and_replaces_the_previous_one(): void
@@ -213,7 +220,7 @@ final class TemplateStudioTest extends TestCase
             'default_scene_json' => $blank['scene_json'],
             'default_palette_json' => $blank['palette_json'],
             'schema_version' => $blank['schema_version'],
-            'thumbnail_path' => CreateTemplateAction::PLACEHOLDER_PREVIEW,
+            'thumbnail_path' => LibraryTemplateWriter::PLACEHOLDER_PREVIEW,
         ]);
     }
 

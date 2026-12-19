@@ -10,6 +10,7 @@ use App\Domains\Editor\Exceptions\DesignRevisionConflict;
 use App\Domains\Editor\Models\Template;
 use App\Domains\Editor\Services\DesignAssetReferenceValidator;
 use App\Domains\Editor\Services\DesignDocumentHydrator;
+use App\Domains\Editor\Services\LibraryTemplateWriter;
 use App\Domains\Users\Enums\AuditAction;
 use App\Domains\Users\Enums\AuditSubjectType;
 use App\Domains\Users\Models\User;
@@ -26,6 +27,7 @@ final class SaveTemplateDesignAction
     public function __construct(
         private readonly DesignDocumentHydrator $hydrator,
         private readonly DesignAssetReferenceValidator $assetValidator,
+        private readonly LibraryTemplateWriter $templates,
         private readonly AuditLogger $auditLogger,
     ) {}
 
@@ -52,9 +54,7 @@ final class SaveTemplateDesignAction
                 'schema_version' => $columns['schema_version'],
                 'design_revision' => $nextRevision,
             ])->save();
-
-            $referenced = $this->assetValidator->idsFromJson($columns['design_json'], $columns['scene_json']);
-            $locked->assets()->sync(collect($referenced)->values()->mapWithKeys(static fn (int $id, int $index): array => [$id => ['sort_order' => $index]])->all());
+            $this->templates->syncAssets($locked);
 
             $this->auditLogger->record(
                 actor: $admin,

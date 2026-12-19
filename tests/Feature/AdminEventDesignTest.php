@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Domains\Editor\Actions\CreateTemplateAction;
 use App\Domains\Editor\Actions\CreateTemplateFromEventAction;
 use App\Domains\Editor\Enums\TemplateFeature;
 use App\Domains\Editor\Models\EventDesign;
 use App\Domains\Editor\Models\Template;
 use App\Domains\Editor\Services\BlankDesignFactory;
+use App\Domains\Editor\Services\LibraryTemplateWriter;
 use App\Domains\Events\Enums\EventCategory;
 use App\Domains\Events\Models\Event;
 use App\Domains\Payments\Enums\OrderStatus;
@@ -215,7 +215,7 @@ final class AdminEventDesignTest extends TestCase
         $this->assertFalse($template->is_featured);
         $this->assertSame(0, $template->price_minor);
         $this->assertSame(1, $template->design_revision);
-        $this->assertSame(CreateTemplateAction::PLACEHOLDER_PREVIEW, $template->thumbnail_path);
+        $this->assertSame(LibraryTemplateWriter::PLACEHOLDER_PREVIEW, $template->thumbnail_path);
         $this->assertSame(2, $design->revision);
         $this->assertDatabaseHas('audit_logs', [
             'actor_id' => $admin->getKey(),
@@ -224,20 +224,20 @@ final class AdminEventDesignTest extends TestCase
         ]);
     }
 
-    public function test_saving_as_a_template_is_refused_without_two_factor_and_for_customers(): void
+    public function test_an_administrator_without_two_factor_cannot_save_a_design_as_a_template(): void
     {
         $event = $this->paidDraft();
-        $refused = 0;
-        foreach ([User::factory()->create(['role' => UserRole::Admin]), $event->user] as $actor) {
-            try {
-                app(CreateTemplateFromEventAction::class)->execute($actor, $event, 'x', EventCategory::Wedding);
-            } catch (AuthorizationException) {
-                $refused++;
-            }
-        }
 
-        $this->assertSame(2, $refused);
-        $this->assertSame(1, Template::query()->count());
+        $this->expectException(AuthorizationException::class);
+        app(CreateTemplateFromEventAction::class)->execute(User::factory()->create(['role' => UserRole::Admin]), $event, 'قالب', EventCategory::Wedding);
+    }
+
+    public function test_the_owner_cannot_save_her_design_as_a_template(): void
+    {
+        $event = $this->paidDraft();
+
+        $this->expectException(AuthorizationException::class);
+        app(CreateTemplateFromEventAction::class)->execute($event->user, $event, 'قالب', EventCategory::Wedding);
     }
 
     /** @param list<TemplateFeature> $locked */
