@@ -109,6 +109,18 @@ final class TemplateStudioTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => AuditAction::TemplateDesigned->value, 'actor_id' => $admin->getKey(), 'subject_id' => $template->getKey()]);
     }
 
+    public function test_template_text_is_saved_exactly_as_sent_so_autosave_does_not_loop(): void
+    {
+        $template = $this->template();
+        $content = " ﴿ نص بمسافات ﴾\n";
+
+        $this->actingAs($this->administrator())->patchJson("/app/studio/templates/{$template->getKey()}/design", ['document' => $this->documentWithText($template, $content), 'expectedRevision' => 1])
+            ->assertOk()
+            ->assertJsonPath('document.canvas.layers.0.content', $content);
+
+        $this->assertSame($content, $template->refresh()->default_design_json['layers'][0]['content']);
+    }
+
     public function test_a_stale_revision_is_refused_with_the_current_snapshot(): void
     {
         $template = $this->template();

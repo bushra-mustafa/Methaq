@@ -64,7 +64,9 @@ export function useAutosave(endpoint: string, document: DesignDocument, initialR
             const snapshot = await saveDesign(endpoint, { document: targetDocument, expectedRevision: revision.current }, controller.signal);
             hasConflict.current = false;
             revision.current = snapshot.revision;
-            savedSerialized.current = serializeDesignDocument(snapshot.document);
+            // The baseline is what this request sent. If the server's copy ever differed from it, comparing
+            // against that copy would look like a new edit and save again without end.
+            savedSerialized.current = serialized;
             const latestSerialized = serializeDesignDocument(latestDocument.current);
             setState({
                 status: latestSerialized === savedSerialized.current ? 'saved' : 'dirty',
